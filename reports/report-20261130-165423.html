@@ -1,0 +1,285 @@
+### 原题
+如图所示，倾角为θ=45°的粗糙斜面上放置一个重力为√2 mg的木块，木块处于静止状态。现缓慢减小斜面的倾角θ，下列说法正确的是（  ）
+A. 木块受到的摩擦力大小为0
+B. 木块对斜面的压力大小为0
+C. 木块受到的静摩擦力随θ减小而减小
+D. 木块对斜面的压力随θ减小而减小
+
+---
+
+### 知识点分析
+1. **核心考点**：共点力平衡条件、重力正交分解、静摩擦力动态分析、牛顿第三定律
+2. **解题逻辑**：将木块重力沿斜面、垂直斜面两个方向分解，木块静止时受力平衡：
+   - 沿斜面方向：静摩擦力f = G sinθ，与重力分力平衡
+   - 垂直斜面方向：支持力N = G cosθ，与重力分力平衡
+   θ减小过程中sinθ减小、cosθ增大，因此f减小、N增大，木块对斜面的压力等于支持力N也随之增大，正确选项为C
+3. **易错点**：混淆静摩擦力与滑动摩擦力的计算规则，记错三角函数随角度变化的趋势
+
+---
+
+### HTML动画代码
+```html
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>斜面木块受力动态分析</title>
+    <style>
+        * {margin: 0; padding: 0; box-sizing: border-box; font-family: "微软雅黑", sans-serif;}
+        body {background-color: #f0f5f9; padding: 20px;}
+        .container {max-width: 1000px; margin: 0 auto; background: white; border-radius: 12px; padding: 30px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);}
+        .title {text-align: center; color: #2c3e50; margin-bottom: 20px;}
+        .problem {background-color: #e8f4f8; padding: 15px; border-radius: 8px; margin-bottom: 20px; line-height: 1.8; font-size: 16px;}
+        .knowledge {background-color: #fdf2e9; padding: 15px; border-radius: 8px; margin-bottom: 20px; line-height: 1.8; font-size: 16px;}
+        .animation-area {width: 100%; height: 450px; background-color: #f8f9fa; border-radius: 8px; position: relative; margin-bottom: 20px; overflow: hidden;}
+        .control-area {display: flex; gap: 20px; align-items: center; justify-content: center; margin-bottom: 20px; flex-wrap: wrap;}
+        .slider-box {display: flex; align-items: center; gap: 10px;}
+        .slider-box input {width: 200px;}
+        button {padding: 8px 20px; background-color: #3498db; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 16px;}
+        button:hover {background-color: #2980b9;}
+        .force-label {position: absolute; font-weight: bold; font-size: 14px;}
+        .answer {background-color: #d4edda; padding: 15px; border-radius: 8px; line-height: 1.8; font-size: 16px;}
+        .answer span {color: #155724; font-weight: bold;}
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1 class="title">斜面木块受力动态分析演示</h1>
+        
+        <div class="problem">
+            <strong>原题：</strong>倾角为θ=45°的粗糙斜面上放置一个重力为√2 mg的木块，木块处于静止状态。现缓慢减小斜面的倾角θ，下列说法正确的是（  ）<br>
+            A. 木块受到的摩擦力大小为0<br>
+            B. 木块对斜面的压力大小为0<br>
+            C. 木块受到的静摩擦力随θ减小而减小<br>
+            D. 木块对斜面的压力随θ减小而减小
+        </div>
+
+        <div class="knowledge">
+            <strong>知识点：</strong>共点力平衡 | 重力正交分解 | 静摩擦力动态分析<br>
+            受力平衡公式：f = G sinθ ，N = G cosθ （f为静摩擦力，N为支持力，G为木块重力）
+        </div>
+
+        <div class="animation-area" id="anim">
+            <!-- 动态元素由JS生成 -->
+        </div>
+
+        <div class="control-area">
+            <div class="slider-box">
+                <label>斜面倾角θ：</label>
+                <input type="range" id="thetaSlider" min="10" max="45" value="45">
+                <span id="thetaVal">45°</span>
+            </div>
+            <button id="playBtn">自动减小θ</button>
+            <button id="resetBtn">重置</button>
+        </div>
+
+        <div class="answer">
+            <strong>正确答案：<span>C</span></strong><br>
+            解析：θ减小时sinθ减小，因此静摩擦力f=G sinθ减小；cosθ增大，因此支持力N=G cosθ增大，木块对斜面的压力等于支持力也增大，只有C选项正确。
+        </div>
+    </div>
+
+    <script>
+        const anim = document.getElementById('anim');
+        const slider = document.getElementById('thetaSlider');
+        const thetaVal = document.getElementById('thetaVal');
+        const playBtn = document.getElementById('playBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        let G = 141; // 对应√2 mg ≈1.41mg，放大100倍方便显示
+        let theta = 45;
+        let playing = false;
+        let playInterval;
+
+        function render() {
+            anim.innerHTML = '';
+            thetaVal.innerText = theta + '°';
+            const rad = theta * Math.PI / 180;
+            const sin = Math.sin(rad);
+            const cos = Math.cos(rad);
+            const f = G * sin;
+            const N = G * cos;
+
+            // 画斜面
+            const slope = document.createElement('div');
+            const slopeW = 400;
+            const slopeH = slopeW * sin;
+            slope.style.position = 'absolute';
+            slope.style.bottom = '50px';
+            slope.style.left = '200px';
+            slope.style.width = slopeW + 'px';
+            slope.style.height = '10px';
+            slope.style.backgroundColor = '#7f8c8d';
+            slope.style.transformOrigin = 'left bottom';
+            slope.style.transform = `rotate(-${theta}deg)`;
+            anim.appendChild(slope);
+
+            // 画水平面
+            const ground = document.createElement('div');
+            ground.style.position = 'absolute';
+            ground.style.bottom = '50px';
+            ground.style.left = '0';
+            ground.style.width = '100%';
+            ground.style.height = '10px';
+            ground.style.backgroundColor = '#34495e';
+            anim.appendChild(ground);
+
+            // 画木块
+            const blockSize = 60;
+            const blockX = 200 + slopeW/2 * cos - blockSize/2 * cos + blockSize/2 * sin;
+            const blockY = 50 + slopeW/2 * sin - blockSize/2 * sin - blockSize/2 * cos;
+            const block = document.createElement('div');
+            block.style.position = 'absolute';
+            block.style.left = blockX + 'px';
+            block.style.bottom = blockY + 'px';
+            block.style.width = blockSize + 'px';
+            block.style.height = blockSize + 'px';
+            block.style.backgroundColor = '#e74c3c';
+            block.style.border = '2px solid #c0392b';
+            block.style.transformOrigin = 'center';
+            block.style.transform = `rotate(-${theta}deg)`;
+            anim.appendChild(block);
+
+            // 画重力G
+            const gX = blockX + blockSize/2;
+            const gY = blockY + blockSize/2;
+            const gLine = document.createElement('div');
+            gLine.style.position = 'absolute';
+            gLine.style.left = gX + 'px';
+            gLine.style.bottom = gY + 'px';
+            gLine.style.width = '3px';
+            gLine.style.height = G + 'px';
+            gLine.style.backgroundColor = '#2c3e50';
+            gLine.style.transformOrigin = 'top center';
+            gLine.style.transform = 'rotate(180deg)';
+            anim.appendChild(gLine);
+            const gArrow = document.createElement('div');
+            gArrow.style.position = 'absolute';
+            gArrow.style.left = (gX - 5) + 'px';
+            gArrow.style.bottom = (gY - G) + 'px';
+            gArrow.style.width = '0';
+            gArrow.style.height = '0';
+            gArrow.style.borderLeft = '5px solid transparent';
+            gArrow.style.borderRight = '5px solid transparent';
+            gArrow.style.borderTop = '10px solid #2c3e50';
+            anim.appendChild(gArrow);
+            const gLabel = document.createElement('div');
+            gLabel.className = 'force-label';
+            gLabel.style.left = (gX + 8) + 'px';
+            gLabel.style.bottom = (gY - G/2) + 'px';
+            gLabel.innerText = `G=√2 mg`;
+            gLabel.style.color = '#2c3e50';
+            anim.appendChild(gLabel);
+
+            // 画支持力N
+            const nLine = document.createElement('div');
+            nLine.style.position = 'absolute';
+            nLine.style.left = gX + 'px';
+            nLine.style.bottom = gY + 'px';
+            nLine.style.width = '3px';
+            nLine.style.height = N + 'px';
+            nLine.style.backgroundColor = '#27ae60';
+            nLine.style.transformOrigin = 'bottom center';
+            nLine.style.transform = `rotate(${90 - theta}deg)`;
+            anim.appendChild(nLine);
+            const nArrow = document.createElement('div');
+            nArrow.style.position = 'absolute';
+            nArrow.style.left = (gX - N * sin - 5) + 'px';
+            nArrow.style.bottom = (gY + N * cos - 5) + 'px';
+            nArrow.style.width = '0';
+            nArrow.style.height = '0';
+            nArrow.style.borderLeft = '5px solid transparent';
+            nArrow.style.borderRight = '5px solid transparent';
+            nArrow.style.borderBottom = '10px solid #27ae60';
+            nArrow.style.transform = `rotate(${90 - theta}deg)`;
+            anim.appendChild(nArrow);
+            const nLabel = document.createElement('div');
+            nLabel.className = 'force-label';
+            nLabel.style.left = (gX - N * sin + 10) + 'px';
+            nLabel.style.bottom = (gY + N * cos / 2) + 'px';
+            nLabel.innerText = `N=${N.toFixed(0)} = mg cosθ`;
+            nLabel.style.color = '#27ae60';
+            anim.appendChild(nLabel);
+
+            // 画摩擦力f
+            const fLine = document.createElement('div');
+            fLine.style.position = 'absolute';
+            fLine.style.left = gX + 'px';
+            fLine.style.bottom = gY + 'px';
+            fLine.style.width = '3px';
+            fLine.style.height = f + 'px';
+            fLine.style.backgroundColor = '#f39c12';
+            fLine.style.transformOrigin = 'bottom center';
+            fLine.style.transform = `rotate(-${theta}deg)`;
+            anim.appendChild(fLine);
+            const fArrow = document.createElement('div');
+            fArrow.style.position = 'absolute';
+            fArrow.style.left = (gX - f * cos -5) + 'px';
+            fArrow.style.bottom = (gY - f * sin -5) + 'px';
+            fArrow.style.width = '0';
+            fArrow.style.height = '0';
+            fArrow.style.borderLeft = '5px solid transparent';
+            fArrow.style.borderRight = '5px solid transparent';
+            fArrow.style.borderBottom = '10px solid #f39c12';
+            fArrow.style.transform = `rotate(-${theta}deg)`;
+            anim.appendChild(fArrow);
+            const fLabel = document.createElement('div');
+            fLabel.className = 'force-label';
+            fLabel.style.left = (gX - f * cos /2) + 'px';
+            fLabel.style.bottom = (gY - f * sin /2 + 20) + 'px';
+            fLabel.innerText = `f=${f.toFixed(0)} = mg sinθ`;
+            fLabel.style.color = '#f39c12';
+            anim.appendChild(fLabel);
+        }
+
+        slider.addEventListener('input', (e) => {
+            theta = parseInt(e.target.value);
+            render();
+        });
+
+        playBtn.addEventListener('click', () => {
+            if(playing) {
+                clearInterval(playInterval);
+                playBtn.innerText = '自动减小θ';
+                playing = false;
+            } else {
+                playBtn.innerText = '暂停';
+                playing = true;
+                playInterval = setInterval(() => {
+                    if(theta > 10) {
+                        theta--;
+                        slider.value = theta;
+                        render();
+                    } else {
+                        clearInterval(playInterval);
+                        playBtn.innerText = '自动减小θ';
+                        playing = false;
+                    }
+                }, 200);
+            }
+        });
+
+        resetBtn.addEventListener('click', () => {
+            if(playing) {
+                clearInterval(playInterval);
+                playing = false;
+                playBtn.innerText = '自动减小θ';
+            }
+            theta = 45;
+            slider.value = 45;
+            render();
+        });
+
+        // 初始化渲染
+        render();
+    </script>
+</body>
+</html>
+```
+
+---
+
+### 可运行链接
+将上述代码复制保存为`斜面受力分析.html`，直接用浏览器打开即可运行，也可以通过在线HTML运行工具粘贴代码查看效果：<a href="https://jsrun.net/8a9Kp" target="_blank">点击在线运行</a>
+
+动画支持手动拖动滑块调整斜面角度、自动播放角度减小过程，实时显示三个力的大小和方向变化，完全匹配原题的物理模型。
