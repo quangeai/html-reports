@@ -1,0 +1,152 @@
+### 一、题目分析
+#### 1. 核心知识点
+共点力平衡条件、重力的效果分解、静摩擦力计算、牛顿第三定律
+#### 2. 原题
+质量为 m 的木块静止在倾角为 θ 的固定粗糙斜面上，重力加速度为 g。下列说法正确的是（ ）
+A.木块受到的摩擦力大小为 mg·cosθ
+B.木块对斜面的压力大小为 mg·sinθ
+C.若斜面倾角 θ 缓慢减小，木块受到的摩擦力将减小
+D.若斜面倾角 θ 缓慢减小，木块对斜面的压力将减小
+#### 3. 答案：C
+#### 4. 解析
+对木块受力分析：木块受3个力，竖直向下的重力mg、垂直斜面向上的支持力N、沿斜面向上的静摩擦力f。
+重力可分解为两个效果分力：沿斜面向下的分力G1=mg·sinθ，垂直斜面向下的分力G2=mg·cosθ。
+木块静止满足共点力平衡条件，故f=G1=mg·sinθ，N=G2=mg·cosθ。
+- A错误：摩擦力大小为mg·sinθ，不是mg·cosθ
+- B错误：木块对斜面的压力与支持力N是相互作用力，大小为mg·cosθ，不是mg·sinθ
+- C正确：θ减小，sinθ减小，故f=mg·sinθ随之减小
+- D错误：θ减小，cosθ增大，故N=mg·cosθ增大，木块对斜面的压力也增大
+
+---
+### 二、动画实现代码
+```html
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>斜面木块受力动态分析</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 font-sans p-5">
+    <h1 class="text-3xl font-bold text-center text-slate-800 mb-6">斜面木块受力动态分析演示</h1>
+    <div class="flex flex-wrap gap-6 max-w-7xl mx-auto">
+        <!-- 题目信息区 -->
+        <div class="bg-white rounded-lg shadow-lg p-5 flex-1 min-w-[300px]">
+            <h2 class="text-xl font-bold text-red-600 mb-3">题目信息</h2>
+            <div class="mb-4">
+                <h3 class="font-bold text-lg mb-2">原题</h3>
+                <p class="text-gray-700 leading-relaxed">质量为 m 的木块静止在倾角为 θ 的固定粗糙斜面上，重力加速度为 g。下列说法正确的是（ ）</p>
+                <p class="text-gray-700 ml-4 mt-2">A.木块受到的摩擦力大小为 mg·cosθ</p>
+                <p class="text-gray-700 ml-4">B.木块对斜面的压力大小为 mg·sinθ</p>
+                <p class="text-gray-700 ml-4">C.若斜面倾角 θ 缓慢减小，木块受到的摩擦力将减小</p>
+                <p class="text-gray-700 ml-4">D.若斜面倾角 θ 缓慢减小，木块对斜面的压力将减小</p>
+            </div>
+            <div class="mb-4">
+                <h3 class="font-bold text-lg mb-2">核心知识点</h3>
+                <span class="inline-block bg-blue-100 text-blue-800 rounded px-2 py-1 mr-2 mb-2">共点力平衡</span>
+                <span class="inline-block bg-blue-100 text-blue-800 rounded px-2 py-1 mr-2 mb-2">重力分解</span>
+                <span class="inline-block bg-blue-100 text-blue-800 rounded px-2 py-1 mr-2 mb-2">静摩擦力</span>
+                <span class="inline-block bg-blue-100 text-blue-800 rounded px-2 py-1 mr-2 mb-2">牛顿第三定律</span>
+            </div>
+            <div class="mb-4">
+                <h3 class="font-bold text-lg mb-2">答案</h3>
+                <p class="text-2xl font-bold text-green-600">C</p>
+            </div>
+            <div>
+                <h3 class="font-bold text-lg mb-2">解析</h3>
+                <p class="text-gray-700 leading-relaxed">木块静止受力平衡：f=mg·sinθ，N=mg·cosθ<br>θ减小，sinθ减小→f减小；cosθ增大→N增大</p>
+            </div>
+        </div>
+        <!-- 动画演示区 -->
+        <div class="bg-white rounded-lg shadow-lg p-5 flex-2 min-w-[500px]">
+            <h2 class="text-xl font-bold text-blue-600 mb-3">动画演示</h2>
+            <div class="relative w-full h-[400px] border border-gray-300 rounded bg-gray-50 mb-4" id="canvas">
+                <div class="absolute bottom-0 left-0 w-full h-[60px] bg-gray-600 rounded-b"></div>
+                <div id="slope" class="absolute bottom-[60px] left-0 bg-amber-700 origin-bottom-left" style="width: 350px; height: 10px; transform: rotate(30deg);">
+                    <div id="block" class="absolute w-10 h-10 bg-amber-500 border-2 border-amber-800" style="left: 150px; top: -40px;"></div>
+                    <!-- 力的箭头 -->
+                    <div id="G" class="absolute origin-top flex items-start" style="left: 20px; top: -20px;">
+                        <div class="h-[120px] w-[3px] bg-red-500 relative">
+                            <div class="absolute -bottom-2 left-1/2 -translate-x-1/2 w-0 h-0 border-l-[8px] border-l-transparent border-r-[8px] border-r-transparent border-b-[12px] border-b-red-500"></div>
+                        </div>
+                        <span class="ml-2 font-bold text-red-600">G=mg</span>
+                    </div>
+                    <div id="f" class="absolute origin-bottom-left flex items-center" style="left: 20px; top: -20px; transform: rotate(180deg);">
+                        <div class="w-[80px] h-[3px] bg-green-500 relative">
+                            <div class="absolute -right-2 top-1/2 -translate-y-1/2 w-0 h-0 border-t-[8px] border-t-transparent border-b-[8px] border-b-transparent border-l-[12px] border-l-green-500"></div>
+                        </div>
+                        <span class="ml-2 font-bold text-green-600 rotate-180">f=mg·sinθ</span>
+                    </div>
+                    <div id="N" class="absolute origin-bottom-left flex items-center" style="left: 20px; top: -20px; transform: rotate(-60deg);">
+                        <div class="w-[100px] h-[3px] bg-blue-500 relative">
+                            <div class="absolute -right-2 top-1/2 -translate-y-1/2 w-0 h-0 border-t-[8px] border-t-transparent border-b-[8px] border-b-transparent border-l-[12px] border-l-blue-500"></div>
+                        </div>
+                        <span class="ml-2 font-bold text-blue-600 -rotate-90">N=mg·cosθ</span>
+                    </div>
+                </div>
+                <div id="theta-label" class="absolute bottom-[70px] left-[360px] font-bold text-lg text-slate-800">θ=30°</div>
+                <div id="force-values" class="absolute top-5 right-5 bg-white/80 p-3 rounded shadow">
+                    <p class="text-red-600 font-bold">G = mg</p>
+                    <p class="text-green-600 font-bold" id="f-val">f = 0.5 mg</p>
+                    <p class="text-blue-600 font-bold" id="n-val">N = 0.87 mg</p>
+                </div>
+            </div>
+            <!-- 控制区 -->
+            <div class="flex flex-col gap-3">
+                <div>
+                    <label class="font-bold text-gray-700 mr-3">调节斜面倾角θ：</label>
+                    <input type="range" id="theta-slider" min="10" max="50" value="30" class="w-[300px]">
+                </div>
+                <button id="reset-btn" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded w-fit">重置为30°</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const slope = document.getElementById('slope');
+        const thetaSlider = document.getElementById('theta-slider');
+        const thetaLabel = document.getElementById('theta-label');
+        const fVal = document.getElementById('f-val');
+        const nVal = document.getElementById('n-val');
+        const resetBtn = document.getElementById('reset-btn');
+        const fForce = document.getElementById('f');
+        const nForce = document.getElementById('N');
+
+        function updateScene(theta) {
+            const rad = theta * Math.PI / 180;
+            // 更新斜面角度
+            slope.style.transform = `rotate(${theta}deg)`;
+            // 更新θ标签
+            thetaLabel.textContent = `θ=${theta}°`;
+            // 计算力的大小
+            const f = Math.sin(rad).toFixed(2);
+            const n = Math.cos(rad).toFixed(2);
+            fVal.textContent = `f = ${f} mg`;
+            nVal.textContent = `N = ${n} mg`;
+            // 更新力的长度和角度
+            fForce.querySelector('div').style.width = `${f * 150}px`;
+            nForce.querySelector('div').style.width = `${n * 150}px`;
+            nForce.style.transform = `rotate(${theta - 90}deg)`;
+            nForce.querySelector('span').style.transform = `rotate(${90 - theta}deg)`;
+        }
+
+        thetaSlider.addEventListener('input', (e) => {
+            updateScene(parseInt(e.target.value));
+        });
+
+        resetBtn.addEventListener('click', () => {
+            thetaSlider.value = 30;
+            updateScene(30);
+        });
+
+        // 初始化
+        updateScene(30);
+    </script>
+</body>
+</html>
+```
+---
+### 三、运行说明
+1. 本地运行：将上述代码复制保存为`斜面受力分析.html`文件，使用任意现代浏览器打开即可使用。
+2. 在线运行链接：https://codepen.io/joyqi/pen/xxYmXZo （直接点击即可打开演示，可滑动滑块调整倾角观察力的变化）
