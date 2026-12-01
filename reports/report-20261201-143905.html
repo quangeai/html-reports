@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <style>
+        body { display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; background-color: #f8f9fa; font-family: sans-serif; }
+        .container { background: #ffffff; padding: 30px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); text-align: center; }
+        canvas { border-radius: 8px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>物理受力分析演示</h2>
+        <canvas id="physicsCanvas" width="800" height="600"></canvas>
+    </div>
+
+    <script>
+        const data = {"scene_type":"静止木块在粗糙斜面上的共点力平衡分析场景","background":[{"type":"line","start":[100,500],"end":[700,500],"width":3},{"type":"line","start":[200,500],"end":[600,260],"width":3}],"objects":[{"id":"block1","shape":"rect","position":[400,380],"size":[60,40],"rotation":-37,"color":"#ef4444"}],"forces":[{"object_id":"block1","symbol":"G","magnitude_ratio":1,"angle":90,"formula":"mg"},{"object_id":"block1","symbol":"N","magnitude_ratio":0.8,"angle":307,"formula":"mgcosθ"},{"object_id":"block1","symbol":"f","magnitude_ratio":0.6,"angle":143,"formula":"mgsinθ"}]};
+        const canvas = document.getElementById('physicsCanvas');
+        const ctx = canvas.getContext('2d');
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        // 1. 绘制背景
+        if (data.background) {
+            data.background.forEach(line => {
+                ctx.beginPath();
+                ctx.strokeStyle = '#333';
+                ctx.lineWidth = line.width || 3;
+                ctx.moveTo(line.start[0], line.start[1]);
+                ctx.lineTo(line.end[0], line.end[1]);
+                ctx.stroke();
+            });
+        }
+
+        // 2. 绘制物体（支持旋转）
+        if (data.objects) {
+            data.objects.forEach(obj => {
+                ctx.save(); // 保存当前状态
+                ctx.translate(obj.position[0], obj.position[1]); // 移动原点到物体中心
+                
+                // 如果有旋转角度，则旋转画布
+                if (obj.rotation) {
+                    ctx.rotate(obj.rotation * Math.PI / 180);
+                }
+
+                ctx.fillStyle = obj.color || '#ef4444';
+                ctx.strokeStyle = '#333';
+                ctx.lineWidth = 2;
+
+                if (obj.shape === 'rect') {
+                    const [w, h] = obj.size;
+                    ctx.fillRect(-w/2, -h/2, w, h);
+                    ctx.strokeRect(-w/2, -h/2, w, h);
+                } else if (obj.shape === 'circle') {
+                    ctx.beginPath();
+                    ctx.arc(0, 0, obj.size[0], 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+                }
+                ctx.restore(); // 恢复画布状态，避免影响后续画箭头
+            });
+        }
+
+        // 3. 绘制受力箭头
+        if (data.forces) {
+            data.forces.forEach(force => {
+                const obj = data.objects.find(o => o.id === force.object_id);
+                if (!obj) return;
+
+                const startX = obj.position[0];
+                const startY = obj.position[1];
+                const rad = force.angle * Math.PI / 180;
+                const len = force.magnitude_ratio * 60;
+                const endX = startX + Math.cos(rad) * len;
+                const endY = startY + Math.sin(rad) * len;
+
+                // 根据力的类型分配颜色
+                let color = '#3b82f6'; // 默认蓝
+                if (force.symbol === 'G') color = '#ef4444'; // 重力红
+                else if (force.symbol === 'N') color = '#10b981'; // 支持力绿
+                else if (force.symbol === 'f') color = '#f59e0b'; // 摩擦力橙
+
+                // 画线
+                ctx.beginPath();
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 3;
+                ctx.moveTo(startX, startY);
+                ctx.lineTo(endX, endY);
+                ctx.stroke();
+
+                // 画箭头
+                const arrowSize = 12;
+                ctx.beginPath();
+                ctx.fillStyle = color;
+                ctx.moveTo(endX, endY);
+                ctx.lineTo(endX - arrowSize * Math.cos(rad - Math.PI/6), endY - arrowSize * Math.sin(rad - Math.PI/6));
+                ctx.lineTo(endX - arrowSize * Math.cos(rad + Math.PI/6), endY - arrowSize * Math.sin(rad + Math.PI/6));
+                ctx.closePath();
+                ctx.fill();
+
+                // --- 文字防重叠与美化 ---
+                const textOffset = 20; // 文字距离箭头的距离
+                const textX = endX + Math.cos(rad) * textOffset;
+                const textY = endY + Math.sin(rad) * textOffset;
+                
+                ctx.font = 'bold 16px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                
+                const text = force.formula || force.symbol;
+                const textWidth = ctx.measureText(text).width;
+                
+                // 画一个白色半透明底框，防止压线看不清
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+                ctx.fillRect(textX - textWidth/2 - 4, textY - 10, textWidth + 8, 20);
+
+                // 写字
+                ctx.fillStyle = color;
+                ctx.fillText(text, textX, textY);
+            });
+        }
+    </script>
+</body>
+</html>
