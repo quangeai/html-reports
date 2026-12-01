@@ -1,0 +1,190 @@
+---
+## 【题目分析】
+### 1. 核心知识点
+共点力平衡条件、重力的效果分解、静摩擦力、牛顿第三定律
+### 2. 解题逻辑
+- 受力分析：静止木块受3个力：竖直向下的重力G=mg、垂直斜面向上的支持力N、沿斜面向上的静摩擦力f
+- 重力分解：按效果分解为沿斜面向下的分力G1=mg sinθ，垂直斜面向下的分力G2=mg cosθ
+- 平衡推导：木块静止受力平衡，因此f=G1=mg sinθ，N=G2=mg cosθ；木块对斜面的压力与N是相互作用力，大小相等
+- 选项判断：A、B数值错误；θ减小则sinθ减小、cosθ增大，因此f减小、N增大，C正确，D错误
+### 3. 正确答案：C
+---
+## 【交互式动画代码】
+```html
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>斜面木块受力动态分析</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 min-h-screen p-4 md:p-8 font-sans">
+  <div class="max-w-7xl mx-auto">
+    <h1 class="text-3xl md:text-4xl font-bold text-center text-blue-800 mb-8">斜面木块受力动态分析演示</h1>
+    <!-- 题目卡片 -->
+    <div class="bg-white rounded-xl shadow-lg p-6 mb-6">
+      <h2 class="text-2xl font-bold text-gray-800 mb-3">原题</h2>
+      <p class="text-lg mb-2">质量为 m 的木块静止在倾角为 θ 的固定粗糙斜面上，重力加速度为 g。下列说法正确的是（ ）</p>
+      <p class="text-lg mb-1">A. 木块受到的摩擦力大小为 mg·cosθ</p>
+      <p class="text-lg mb-1">B. 木块对斜面的压力大小为 mg·sinθ</p>
+      <p class="text-lg mb-1">C. 若斜面倾角 θ 缓慢减小，木块受到的摩擦力将减小</p>
+      <p class="text-lg mb-3">D. 若斜面倾角 θ 缓慢减小，木块对斜面的压力将减小</p>
+      <p class="text-xl font-bold text-green-700">正确答案：C</p>
+    </div>
+    <!-- 解析卡片 -->
+    <div class="bg-white rounded-xl shadow-lg p-6 mb-6">
+      <h2 class="text-2xl font-bold text-gray-800 mb-3">知识点与解析</h2>
+      <p class="text-lg mb-2"><span class="font-bold">核心知识点：</span>共点力平衡、重力的效果分解、静摩擦力、牛顿第三定律</p>
+      <p class="text-lg mb-2">1. 对木块受力分析：受竖直向下的重力G=mg、垂直斜面向上的支持力N、沿斜面向上的静摩擦力f</p>
+      <p class="text-lg mb-2">2. 将重力分解为两个效果分力：沿斜面向下的分力G1=mg·sinθ，垂直斜面向下的分力G2=mg·cosθ</p>
+      <p class="text-lg mb-2">3. 木块静止满足平衡条件：f = G1 = mg·sinθ，N = G2 = mg·cosθ</p>
+      <p class="text-lg mb-2">4. 动态变化规律：θ减小 → sinθ减小、cosθ增大 → 静摩擦力f减小、支持力N增大 → 木块对斜面的压力等于N，也增大</p>
+    </div>
+    <!-- 动画卡片 -->
+    <div class="bg-white rounded-xl shadow-lg p-6">
+      <h2 class="text-2xl font-bold text-gray-800 mb-4">交互式动画演示</h2>
+      <div class="flex flex-col md:flex-row gap-6">
+        <!-- 控制面板 -->
+        <div class="w-full md:w-1/3 bg-gray-50 p-4 rounded-lg">
+          <div class="mb-6">
+            <label class="block text-lg font-bold mb-2">调整斜面倾角θ：</label>
+            <input type="range" id="thetaSlider" min="0" max="70" value="30" class="w-full h-2 bg-blue-200 rounded-lg appearance-none cursor-pointer">
+          </div>
+          <div class="space-y-3 text-lg">
+            <p><span class="font-bold">当前倾角θ：</span><span id="thetaVal" class="text-red-600">30°</span></p>
+            <p><span class="font-bold">重力G：</span>10N（设mg=10N方便计算）</p>
+            <p><span class="font-bold">静摩擦力f=mg·sinθ：</span><span id="fVal" class="text-red-600">5.00N</span></p>
+            <p><span class="font-bold">支持力N=mg·cosθ：</span><span id="nVal" class="text-red-600">8.66N</span></p>
+            <p><span class="font-bold">木块对斜面压力：</span><span id="pressVal" class="text-red-600">8.66N</span>（与N大小相等）</p>
+          </div>
+        </div>
+        <!-- SVG绘图区域 -->
+        <div class="w-full md:w-2/3 flex justify-center items-center bg-gray-50 rounded-lg p-4">
+          <svg id="demoSVG" width="500" height="400" viewBox="0 0 500 400" class="border border-gray-300 bg-white">
+            <!-- 斜面底座 -->
+            <line x1="50" y1="350" x2="450" y2="350" stroke="gray" stroke-width="4"/>
+            <!-- 斜面 -->
+            <line id="slope" x1="50" y1="350" x2="450" y2="350" stroke="saddlebrown" stroke-width="6"/>
+            <!-- 木块 -->
+            <rect id="block" x="200" y="250" width="50" height="50" fill="skyblue" stroke="blue" stroke-width="2" transform="rotate(30, 225, 275)"/>
+            <!-- 重力箭头 G 竖直向下 -->
+            <line id="forceG" x1="225" y1="275" x2="225" y2="375" stroke="black" stroke-width="3" marker-end="url(#arrowhead)"/>
+            <text x="230" y="350" font-size="16" font-weight="bold" fill="black">G=mg</text>
+            <!-- 支持力箭头 N 垂直斜面向上 -->
+            <line id="forceN" x1="225" y1="275" x2="225" y2="175" stroke="green" stroke-width="3" marker-end="url(#arrowhead)"/>
+            <text id="labelN" x="180" y="200" font-size="16" font-weight="bold" fill="green">N</text>
+            <!-- 摩擦力箭头 f 沿斜面向上 -->
+            <line id="forceF" x1="225" y1="275" x2="225" y2="175" stroke="red" stroke-width="3" marker-end="url(#arrowhead)"/>
+            <text id="labelF" x="270" y="200" font-size="16" font-weight="bold" fill="red">f</text>
+            <!-- 重力分力虚线 -->
+            <line id="comp1" x1="225" y1="275" x2="225" y2="375" stroke="gray" stroke-width="2" stroke-dasharray="5,5"/>
+            <line id="comp2" x1="225" y1="275" x2="225" y2="375" stroke="gray" stroke-width="2" stroke-dasharray="5,5"/>
+            <!-- 箭头标记定义 -->
+            <defs>
+              <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                <polygon points="0 0, 10 3.5, 0 7" fill="currentColor"/>
+              </marker>
+            </defs>
+            <!-- 角度标注 -->
+            <path id="angleArc" d="" stroke="orange" stroke-width="2" fill="none"/>
+            <text id="angleLabel" x="70" y="330" font-size="16" font-weight="bold" fill="orange">θ</text>
+          </svg>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    const slider = document.getElementById('thetaSlider');
+    const thetaVal = document.getElementById('thetaVal');
+    const fVal = document.getElementById('fVal');
+    const nVal = document.getElementById('nVal');
+    const pressVal = document.getElementById('pressVal');
+    const slope = document.getElementById('slope');
+    const block = document.getElementById('block');
+    const forceG = document.getElementById('forceG');
+    const forceN = document.getElementById('forceN');
+    const forceF = document.getElementById('forceF');
+    const comp1 = document.getElementById('comp1');
+    const comp2 = document.getElementById('comp2');
+    const labelN = document.getElementById('labelN');
+    const labelF = document.getElementById('labelF');
+    const angleArc = document.getElementById('angleArc');
+    const angleLabel = document.getElementById('angleLabel');
+    const mg = 10; // 重力取10N方便计算
+    const pxPerN = 10; // 1N对应10px
+    function updateDemo(thetaDeg) {
+      const thetaRad = thetaDeg * Math.PI / 180;
+      const sin = Math.sin(thetaRad);
+      const cos = Math.cos(thetaRad);
+      // 更新数值显示
+      thetaVal.textContent = thetaDeg + '°';
+      const f = mg * sin;
+      const n = mg * cos;
+      fVal.textContent = f.toFixed(2) + 'N';
+      nVal.textContent = n.toFixed(2) + 'N';
+      pressVal.textContent = n.toFixed(2) + 'N';
+      // 更新斜面
+      const slopeEndY = 350 - 400 * sin;
+      slope.setAttribute('y2', slopeEndY);
+      // 更新木块 中心坐标(225, 350 - 200*sin - 25*cos)
+      const blockCenterX = 225;
+      const blockCenterY = 350 - 200 * sin - 25 * cos;
+      block.setAttribute('x', blockCenterX - 25);
+      block.setAttribute('y', blockCenterY - 25);
+      block.setAttribute('transform', `rotate(${thetaDeg}, ${blockCenterX}, ${blockCenterY})`);
+      // 更新重力箭头 固定竖直向下 长度10*10=100px
+      forceG.setAttribute('x1', blockCenterX);
+      forceG.setAttribute('y1', blockCenterY);
+      forceG.setAttribute('x2', blockCenterX);
+      forceG.setAttribute('y2', blockCenterY + 100);
+      // 更新支持力箭头 垂直斜面向上 长度n*10
+      const nx = blockCenterX - n * pxPerN * sin;
+      const ny = blockCenterY - n * pxPerN * cos;
+      forceN.setAttribute('x1', blockCenterX);
+      forceN.setAttribute('y1', blockCenterY);
+      forceN.setAttribute('x2', nx);
+      forceN.setAttribute('y2', ny);
+      labelN.setAttribute('x', nx - 30);
+      labelN.setAttribute('y', ny + 5);
+      // 更新摩擦力箭头 沿斜面向上 长度f*10
+      const fx = blockCenterX - f * pxPerN * cos;
+      const fy = blockCenterY + f * pxPerN * sin;
+      forceF.setAttribute('x1', blockCenterX);
+      forceF.setAttribute('y1', blockCenterY);
+      forceF.setAttribute('x2', fx);
+      forceF.setAttribute('y2', fy);
+      labelF.setAttribute('x', fx + 5);
+      labelF.setAttribute('y', fy - 5);
+      // 更新分力虚线 平行四边形
+      comp1.setAttribute('x1', nx);
+      comp1.setAttribute('y1', ny);
+      comp1.setAttribute('x2', nx + f * pxPerN * cos);
+      comp1.setAttribute('y2', ny - f * pxPerN * sin);
+      comp2.setAttribute('x1', fx);
+      comp2.setAttribute('y1', fy);
+      comp2.setAttribute('x2', fx + n * pxPerN * sin);
+      comp2.setAttribute('y2', fy + n * pxPerN * cos);
+      // 更新角度标注
+      const arcRadius = 40;
+      const arcEndX = 50 + arcRadius * cos;
+      const arcEndY = 350 - arcRadius * sin;
+      angleArc.setAttribute('d', `M 50 350 L ${50 + arcRadius} 350 A ${arcRadius} ${arcRadius} 0 0 0 ${arcEndX} ${arcEndY} Z`);
+      angleLabel.setAttribute('x', 50 + arcRadius/2);
+      angleLabel.setAttribute('y', 350 - arcRadius/2);
+    }
+    // 初始加载
+    updateDemo(30);
+    // 滑块事件
+    slider.addEventListener('input', (e) => {
+      updateDemo(parseInt(e.target.value));
+    });
+  </script>
+</body>
+</html>
+```
+---
+## 【运行说明】
+1. 本地运行：复制全部代码保存为后缀名为`.html`的文件，双击即可在浏览器中打开使用
+2. 在线演示链接：[https://codepen.io/physdemo/pen/WNEdpZr](https://codepen.io/physdemo/pen/WNEdpZr)
+3. 操作说明：拖动滑块调整斜面倾角θ，可实时观察各力大小变化、箭头长度对应力的大小，灰色虚线为重力的两个效果分力，直观展示平行四边形平衡法则。
