@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>物理受力分析动画</title>
+    <style>
+        body { 
+            display: flex; justify-content: center; align-items: center; 
+            height: 100vh; margin: 0; background-color: #f8f9fa; 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .container {
+            background: #ffffff; padding: 20px; border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08); text-align: center;
+        }
+        canvas { border-radius: 8px; }
+        h2 { color: #333; margin-top: 0; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>物理受力分析演示</h2>
+        <canvas id="physicsCanvas" width="800" height="600"></canvas>
+    </div>
+
+    <script>
+        // 接收后端传来的物理数据
+        const data = {"scene_type":"静止在粗糙斜面上的木块受力动态分析","background":[{"type":"line","start":[100,500],"end":[700,500],"width":3},{"type":"line","start":[200,500],"end":[600,200],"width":3}],"objects":[{"id":"block1","shape":"rect","position":[400,350],"size":[50,30],"color":"#ef4444"}],"forces":[{"object_id":"block1","symbol":"G","magnitude_ratio":1,"angle":90,"formula":"mg"},{"object_id":"block1","symbol":"N","magnitude_ratio":0.8,"angle":307,"formula":"mgcosθ"},{"object_id":"block1","symbol":"f","magnitude_ratio":0.6,"angle":143,"formula":"mgsinθ"}]};
+        
+        const canvas = document.getElementById('physicsCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // 设置线条端点圆润
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        // 1. 绘制背景场景（直线、斜面等）
+        if (data.background) {
+            data.background.forEach(line => {
+                ctx.beginPath();
+                ctx.strokeStyle = '#4b5563';
+                ctx.lineWidth = line.width || 3;
+                ctx.moveTo(line.start[0], line.start[1]);
+                ctx.lineTo(line.end[0], line.end[1]);
+                ctx.stroke();
+            });
+        }
+
+        // 2. 绘制物体（方块、小球）
+        if (data.objects) {
+            data.objects.forEach(obj => {
+                ctx.fillStyle = obj.color || '#fca5a5';
+                ctx.strokeStyle = '#374151';
+                ctx.lineWidth = 2;
+                const [x, y] = obj.position;
+
+                if (obj.shape === 'rect') {
+                    const [w, h] = obj.size;
+                    // 将坐标系原点移到物体中心
+                    ctx.fillRect(x - w/2, y - h/2, w, h);
+                    ctx.strokeRect(x - w/2, y - h/2, w, h);
+                } else if (obj.shape === 'circle') {
+                    ctx.beginPath();
+                    ctx.arc(x, y, obj.size[0], 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+                }
+            });
+        }
+
+        // 3. 绘制受力箭头（核心防重叠逻辑）
+        if (data.forces) {
+            data.forces.forEach(force => {
+                // 找到受力物体，确定箭头起点
+                const obj = data.objects.find(o => o.id === force.object_id);
+                if (!obj) return;
+
+                const startX = obj.position[0];
+                const startY = obj.position[1];
+                
+                // 绝对角度转弧度
+                const rad = force.angle * Math.PI / 180;
+                
+                // 根据比例计算箭头长度 (比例 * 固定像素 60)
+                const len = force.magnitude_ratio * 60;
+                const endX = startX + Math.cos(rad) * len;
+                const endY = startY + Math.sin(rad) * len;
+
+                // 画箭头的主线段
+                ctx.beginPath();
+                ctx.strokeStyle = force.color || '#3b82f6'; // 默认蓝色
+                ctx.lineWidth = 3;
+                ctx.moveTo(startX, startY);
+                ctx.lineTo(endX, endY);
+                ctx.stroke();
+
+                // 画箭头尖端 (利用三角函数计算方向)
+                const arrowSize = 10;
+                ctx.beginPath();
+                ctx.fillStyle = force.color || '#3b82f6';
+                ctx.moveTo(endX, endY);
+                ctx.lineTo(endX - arrowSize * Math.cos(rad - Math.PI/6), endY - arrowSize * Math.sin(rad - Math.PI/6));
+                ctx.lineTo(endX - arrowSize * Math.cos(rad + Math.PI/6), endY - arrowSize * Math.sin(rad + Math.PI/6));
+                ctx.closePath();
+                ctx.fill();
+
+                // --- 文字防重叠算法 ---
+                // 将文字放在箭头终点的基础上，再顺着箭头方向向外延伸 15px 的位置
+                const textOffset = 15;
+                const textX = endX + Math.cos(rad) * textOffset;
+                const textY = endY + Math.sin(rad) * textOffset;
+                
+                ctx.font = 'bold 16px Arial';
+                ctx.fillStyle = '#111827';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                
+                // 给文字加个白色描边，防止与线条重合看不清
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 4;
+                const text = force.formula || force.symbol;
+                ctx.strokeText(text, textX, textY);
+                ctx.fillText(text, textX, textY);
+            });
+        }
+    </script>
+</body>
+</html>
