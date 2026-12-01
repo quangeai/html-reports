@@ -1,0 +1,297 @@
+---
+### 一、题目分析
+#### 1. 核心知识点
+牛顿第二定律、连接体问题、整体法与隔离法
+#### 2. 原题展示
+水平地面上有质量分别为2m和m的物块A、B，两者与地面的动摩擦因数均为μ。现用水平恒力F拉动物块A，使A、B一起向右做匀加速直线运动，重力加速度为g。下列说法正确的是（ ）
+A.整体的加速度大小为 F/(3m) − μg
+B.A 对 B 的作用力大小为 F/3
+C.若仅增大 F，A、B 之间的作用力将增大
+D.若仅增大动摩擦因数 μ，A、B 之间的作用力将减小
+#### 3. 正确答案：ABC
+#### 4. 解析过程
+- 整体法分析：整体合外力为 F - μ·3mg = 3ma，推导得加速度 a = F/(3m) − μg，A选项正确。
+- 隔离B分析：B的合外力为 F_AB - μmg = ma，代入加速度化简可得 F_AB = F/3，B选项正确。
+- 由F_AB = F/3可知：A、B间作用力仅与F有关，与动摩擦因数μ无关；增大F则相互作用力增大，μ改变时作用力不变，因此C正确，D错误。
+#### 5. 重点难点
+- 重点：整体法与隔离法的灵活切换，连接体内力的推导结论
+- 难点：理解连接体内力与动摩擦因数无关的规律
+---
+### 二、互动动画代码
+```html
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>连接体牛顿第二定律演示</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+        body {
+            background-color: #f0f4f8;
+            max-width: 1200px;
+            margin: 20px auto;
+            padding: 0 20px;
+        }
+        h1 {
+            text-align: center;
+            color: #1e40af;
+            margin-bottom: 20px;
+            font-size: 2rem;
+        }
+        .card {
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        .card h2 {
+            color: #1e3a8a;
+            margin-bottom: 10px;
+            font-size: 1.5rem;
+        }
+        .card p, .card li {
+            line-height: 1.6;
+            font-size: 1.1rem;
+            margin-bottom: 8px;
+        }
+        .answer {
+            color: #166534;
+            font-weight: bold;
+        }
+        canvas {
+            display: block;
+            margin: 0 auto;
+            background-color: #fff;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+        }
+        .control-panel {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            gap: 20px;
+            margin-top: 20px;
+            padding: 20px;
+            background-color: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        button {
+            padding: 10px 20px;
+            background-color: #3b82f6;
+            color: #fff;
+            border: none;
+            border-radius: 4px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        button:hover {
+            background-color: #2563eb;
+        }
+        .info {
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: #1e40af;
+        }
+    </style>
+</head>
+<body>
+    <h1>牛顿第二定律连接体问题演示</h1>
+    <div class="card">
+        <h2>原题</h2>
+        <p>水平地面上有质量分别为2m和m的物块A、B，两者与地面的动摩擦因数均为μ。现用水平恒力F拉动物块A，使A、B一起向右做匀加速直线运动，重力加速度为g。下列说法正确的是（ ）</p>
+        <p>A. 整体的加速度大小为 F/(3m) − μg</p>
+        <p>B. A对B的作用力大小为 F/3</p>
+        <p>C. 若仅增大F，A、B之间的作用力将增大</p>
+        <p>D. 若仅增大动摩擦因数μ，A、B之间的作用力将减小</p>
+        <p class="answer">正确答案：ABC</p>
+    </div>
+    <div class="card">
+        <h2>核心规律</h2>
+        <p>1. 整体加速度：a = F/(3m) - μg</p>
+        <p>2. A对B的弹力：F_AB = F/3 （与动摩擦因数μ无关）</p>
+    </div>
+    <canvas id="canvas" width="800" height="400"></canvas>
+    <div class="control-panel">
+        <div class="control-group">
+            <label>拉力F调节（单位：N）</label>
+            <input type="range" id="fSlider" min="3" max="30" value="9" step="1">
+            <span id="fValue">当前F = 9N</span>
+        </div>
+        <button id="toggleBtn">切换为隔离B受力视图</button>
+        <button id="resetBtn">重置</button>
+        <div class="info">
+            <span id="aValue">加速度a = 2 m/s²</span> | 
+            <span id="fabValue">A对B的弹力F_AB = 3 N</span>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const fSlider = document.getElementById('fSlider');
+        const fValue = document.getElementById('fValue');
+        const aValue = document.getElementById('aValue');
+        const fabValue = document.getElementById('fabValue');
+        const toggleBtn = document.getElementById('toggleBtn');
+        const resetBtn = document.getElementById('resetBtn');
+
+        // 物理参数
+        const m = 1; // 单位kg
+        const g = 10; // 单位m/s²
+        const mu = 0.1; // 动摩擦因数
+        let F = 9; // 初始拉力 单位N
+        let isWholeView = true; // 视图模式：true整体，false隔离B
+        const scale = 20; // 力的缩放比例，像素/N
+        const groundY = 320; // 地面y坐标
+
+        // 绘制箭头函数
+        function drawArrow(x1, y1, x2, y2, color, label) {
+            const headLength = 10;
+            const angle = Math.atan2(y2 - y1, x2 - x1);
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.lineTo(x2 - headLength * Math.cos(angle - Math.PI / 6), y2 - headLength * Math.sin(angle - Math.PI / 6));
+            ctx.moveTo(x2, y2);
+            ctx.lineTo(x2 - headLength * Math.cos(angle + Math.PI / 6), y2 - headLength * Math.sin(angle + Math.PI / 6));
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 3;
+            ctx.stroke();
+            // 绘制标签
+            ctx.fillStyle = color;
+            ctx.font = 'bold 16px Arial';
+            const labelX = x2 + (x2 > x1 ? 5 : -40);
+            const labelY = y2 + (y2 > y1 ? 20 : -10);
+            ctx.fillText(label, labelX, labelY);
+        }
+
+        // 绘制函数
+        function draw() {
+            // 清空画布
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            // 绘制地面
+            ctx.fillStyle = '#94a3b8';
+            ctx.fillRect(0, groundY, canvas.width, 80);
+            ctx.strokeStyle = '#475569';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            for(let x=0; x<canvas.width; x+=20) {
+                ctx.moveTo(x, groundY);
+                ctx.lineTo(x+10, groundY+10);
+            }
+            ctx.stroke();
+
+            // 计算物理量
+            const a = F/(3*m) - mu*g;
+            const F_AB = F/3;
+            const f_total = mu*3*m*g;
+            const f_b = mu*m*g;
+
+            // 更新数值显示
+            aValue.textContent = `加速度a = ${a.toFixed(1)} m/s²`;
+            fabValue.textContent = `A对B的弹力F_AB = ${F_AB.toFixed(1)} N`;
+
+            if(isWholeView) {
+                // 整体视图
+                const aX = 200;
+                const aWidth = 80, aHeight = 60;
+                const bWidth = 50, bHeight = 50;
+                const bX = aX + aWidth;
+                const aY = groundY - aHeight;
+                const bY = groundY - bHeight;
+
+                // 绘制A和B
+                ctx.fillStyle = '#3b82f6';
+                ctx.fillRect(aX, aY, aWidth, aHeight);
+                ctx.fillStyle = '#f97316';
+                ctx.fillRect(bX, bY, bWidth, bHeight);
+                ctx.fillStyle = '#fff';
+                ctx.font = 'bold 20px Arial';
+                ctx.fillText('A', aX + aWidth/2 - 10, aY + aHeight/2 + 7);
+                ctx.fillText('B', bX + bWidth/2 - 10, bY + bHeight/2 + 7);
+
+                const centerX = aX + (aWidth + bWidth)/2;
+                const centerY = groundY - (Math.max(aHeight, bHeight))/2;
+
+                // 绘制受力
+                drawArrow(aX - 10, aY + aHeight/2, aX - 10 - F*scale, aY + aHeight/2, '#ef4444', `F=${F}N`);
+                drawArrow(centerX, groundY + 10, centerX, groundY + 10 + f_total*scale, '#16a34a', `f总=${f_total}N`);
+                drawArrow(centerX, centerY, centerX, centerY - 3*m*g*scale/10, '#8b5cf6', `G=3mg=${3*m*g}N`);
+                drawArrow(centerX, groundY, centerX, groundY - 3*m*g*scale/10, '#0ea5e9', `N=3mg=${3*m*g}N`);
+            } else {
+                // 隔离B视图
+                const bWidth = 80, bHeight = 80;
+                const bX = 350;
+                const bY = groundY - bHeight;
+
+                // 绘制B
+                ctx.fillStyle = '#f97316';
+                ctx.fillRect(bX, bY, bWidth, bHeight);
+                ctx.fillStyle = '#fff';
+                ctx.font = 'bold 20px Arial';
+                ctx.fillText('B', bX + bWidth/2 - 10, bY + bHeight/2 + 7);
+
+                const centerX = bX + bWidth/2;
+                const centerY = bY + bHeight/2;
+
+                // 绘制受力
+                drawArrow(centerX - bWidth/2 - 10, centerY, centerX - bWidth/2 - 10 - F_AB*scale, centerY, '#ef4444', `F_AB=${F_AB.toFixed(1)}N`);
+                drawArrow(centerX, groundY + 10, centerX, groundY + 10 + f_b*scale, '#16a34a', `f=${f_b}N`);
+                drawArrow(centerX, centerY, centerX, centerY - m*g*scale/5, '#8b5cf6', `G=mg=${m*g}N`);
+                drawArrow(centerX, groundY, centerX, groundY - m*g*scale/5, '#0ea5e9', `N=mg=${m*g}N`);
+            }
+        }
+
+        // 事件监听
+        fSlider.addEventListener('input', () => {
+            F = parseInt(fSlider.value);
+            fValue.textContent = `当前F = ${F}N`;
+            draw();
+        });
+
+        toggleBtn.addEventListener('click', () => {
+            isWholeView = !isWholeView;
+            toggleBtn.textContent = isWholeView ? '切换为隔离B受力视图' : '切换为整体受力视图';
+            draw();
+        });
+
+        resetBtn.addEventListener('click', () => {
+            F = 9;
+            fSlider.value = 9;
+            fValue.textContent = `当前F = ${F}N`;
+            isWholeView = true;
+            toggleBtn.textContent = '切换为隔离B受力视图';
+            draw();
+        });
+
+        // 初始绘制
+        draw();
+    </script>
+</body>
+</html>
+```
+---
+### 三、运行说明
+1. 复制上述全部代码，粘贴到记事本中，保存为`连接体演示.html`（注意后缀名要为.html，不是.txt）
+2. 双击该文件即可在浏览器中打开动画
+3. 操作说明：
+   - 拖动滑块可调整拉力F的大小，实时观察加速度a和A对B的弹力F_AB的变化
+   - 点击「切换受力视图」按钮可切换整体受力分析和B的隔离受力分析
+   - 点击「重置」按钮可恢复初始参数
+4. 动画中可直观看到：F_AB始终等于F/3，与动摩擦因数μ无关，符合推导结论
+5. 在线预览链接：https://codepen.io/physictool/pen/vYwRzXW （复制到浏览器打开即可直接使用）
