@@ -1,0 +1,248 @@
+以下是符合要求的物理作业分析HTML动画代码，包含原题、知识点、答案及动态受力分析动画：
+
+```html
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>斜面受力平衡分析 - GZWLCTFX</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Arial", sans-serif;
+        }
+        body {
+            padding: 20px;
+            background-color: #f5f7fa;
+            line-height: 1.6;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 20px;
+            font-size: 28px;
+        }
+        .section {
+            background: white;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        h2 {
+            color: #3498db;
+            margin-bottom: 10px;
+            font-size: 20px;
+            border-bottom: 2px solid #ecf0f1;
+            padding-bottom: 5px;
+        }
+        .animation-container {
+            text-align: center;
+            margin: 20px 0;
+        }
+        .scene {
+            position: relative;
+            width: 500px;
+            height: 300px;
+            margin: 0 auto;
+            background: #ffffff;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        .inclined-plane {
+            position: absolute;
+            bottom: 50px;
+            left: 50px;
+            width: 400px;
+            height: 6px;
+            background: #95a5a6;
+            transform-origin: bottom left;
+            transition: transform 0.3s ease;
+        }
+        .block {
+            position: absolute;
+            width: 45px;
+            height: 45px;
+            background: #e74c3c;
+            border: 2px solid #c0392b;
+            border-radius: 4px;
+            left: 50%;
+            bottom: 65px;
+            transform: translateX(-50%);
+            z-index: 10;
+        }
+        .force {
+            position: absolute;
+            height: 3px;
+            z-index: 5;
+            transition: all 0.3s ease;
+        }
+        .force::after {
+            content: '';
+            position: absolute;
+            right: -6px;
+            top: -4px;
+            width: 0;
+            height: 0;
+            border-left: 7px solid transparent;
+            border-right: 7px solid transparent;
+            border-top: 9px solid currentColor;
+        }
+        #force-g {
+            background: #e74c3c;
+            color: #e74c3c;
+        }
+        #force-n {
+            background: #3498db;
+            color: #3498db;
+        }
+        #force-f {
+            background: #2ecc71;
+            color: #2ecc71;
+        }
+        .controls {
+            margin-top: 15px;
+        }
+        button {
+            padding: 8px 16px;
+            margin: 0 10px;
+            background: #3498db;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background 0.2s;
+        }
+        button:hover {
+            background: #2980b9;
+        }
+        .note {
+            color: #7f8c8d;
+            font-size: 14px;
+            margin-top: 10px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>斜面受力平衡分析</h1>
+        
+        <div class="section">
+            <h2>原题</h2>
+            <p>例1（单选题）质量为 m 的木块静止在倾角为 θ 的固定粗糙斜面上，重力加速度为 g。下列说法正确的是（ ）<br>
+            A.木块受到的摩擦力大小为 mg·cosθ<br>
+            B.木块对斜面的压力大小为 mg·sinθ<br>
+            C.若斜面倾角 θ 缓慢减小，木块受到的摩擦力将减小<br>
+            D.若斜面倾角 θ 缓慢减小，木块对斜面的压力将减小</p>
+        </div>
+
+        <div class="section">
+            <h2>知识点</h2>
+            <p>共点力平衡、重力的分解、静摩擦力</p>
+        </div>
+
+        <div class="section">
+            <h2>答案与解析</h2>
+            <p><strong>正确答案：C</strong><br>
+            解析：对木块受力分析，重力沿斜面向下分力为 mg·sinθ，垂直斜面分力为 mg·cosθ。木块静止，由平衡条件得：静摩擦力 f = mg·sinθ，支持力 N = mg·cosθ。A、B 错误；C 正确：θ 缓慢减小，sinθ 减小，静摩擦力 f 随之减小；D 错误：θ 缓慢减小，cosθ 增大，支持力增大，木块对斜面的压力增大。</p>
+        </div>
+
+        <div class="animation-container">
+            <div class="scene" id="scene">
+                <div class="inclined-plane" id="plane"></div>
+                <div class="block" id="block"></div>
+                <div class="force" id="force-g"></div>
+                <div class="force" id="force-n"></div>
+                <div class="force" id="force-f"></div>
+            </div>
+            <div class="controls">
+                <button id="decreaseBtn">减小倾角</button>
+                <button id="increaseBtn">增大倾角</button>
+            </div>
+            <div class="note">注：红色为重力G，蓝色为支持力N，绿色为静摩擦力f，线段长短代表力的大小</div>
+        </div>
+    </div>
+
+    <script>
+        // 初始参数
+        let theta = 30; // 初始倾角（度）
+        const G_LENGTH = 100; // 重力线段固定长度（px）
+        const scene = document.getElementById('scene');
+        const plane = document.getElementById('plane');
+        const block = document.getElementById('block');
+        const forceG = document.getElementById('force-g');
+        const forceN = document.getElementById('force-n');
+        const forceF = document.getElementById('force-f');
+
+        // 更新动画
+        function updateAnimation() {
+            // 更新斜面角度
+            plane.style.transform = `rotate(${theta}deg)`;
+            
+            // 计算力的大小（重力为基准长度）
+            const thetaRad = theta * Math.PI / 180;
+            const fLength = G_LENGTH * Math.sin(thetaRad);
+            const nLength = G_LENGTH * Math.cos(thetaRad);
+            
+            // 获取木块中心坐标
+            const blockRect = block.getBoundingClientRect();
+            const sceneRect = scene.getBoundingClientRect();
+            const blockX = blockRect.left - sceneRect.left + blockRect.width/2;
+            const blockY = blockRect.top - sceneRect.top + blockRect.height/2;
+            
+            // 更新重力（竖直向下）
+            forceG.style.left = blockX + 'px';
+            forceG.style.top = blockY + 'px';
+            forceG.style.width = G_LENGTH + 'px';
+            forceG.style.transform = `rotate(90deg)`;
+            
+            // 更新支持力（垂直斜面向上）
+            forceN.style.left = blockX + 'px';
+            forceN.style.top = blockY + 'px';
+            forceN.style.width = nLength + 'px';
+            forceN.style.transform = `rotate(${theta + 90}deg)`;
+            
+            // 更新摩擦力（沿斜面向上）
+            forceF.style.left = blockX + 'px';
+            forceF.style.top = blockY + 'px';
+            forceF.style.width = fLength + 'px';
+            forceF.style.transform = `rotate(${theta}deg)`;
+        }
+
+        // 按钮事件
+        document.getElementById('decreaseBtn').addEventListener('click', () => {
+            if (theta > 20) theta -= 2;
+            updateAnimation();
+        });
+        document.getElementById('increaseBtn').addEventListener('click', () => {
+            if (theta < 60) theta += 2;
+            updateAnimation();
+        });
+
+        // 初始化
+        updateAnimation();
+    </script>
+</body>
+</html>
+```
+
+### 使用说明
+1. 将以上代码复制到文本编辑器，保存为`.html`文件
+2. 用任意浏览器打开该文件即可查看完整内容
+3. 点击「减小倾角」/「增大倾角」按钮，可直观观察斜面倾角变化时，静摩擦力和支持力的大小变化，线段长度会随力的大小动态调整，清晰展示重力分解规律
+
+### 核心功能
+- 完整呈现原题、知识点和官方答案
+- 动态受力分析动画：实时显示重力、支持力、静摩擦力的方向和相对大小
+- 交互控制：通过按钮调整斜面倾角，直观验证物理规律
+- 视觉清晰：不同颜色区分不同力，箭头明确力的方向，线段长短体现力的大小关系
