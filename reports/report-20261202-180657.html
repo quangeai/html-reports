@@ -1,0 +1,165 @@
+---
+### 一、题目分析
+1. 核心知识点：共点力平衡条件、重力的效果分解、静摩擦力的动态判断
+2. 受力逻辑：静止木块受3个力平衡：竖直向下的重力G=mg、垂直斜面向上的支持力N、沿斜面向上的静摩擦力f。重力分解为沿斜面向下的分力G1=mg·sinθ、垂直斜面向下的分力G2=mg·cosθ，平衡时f=G1、N=G2。
+3. 动态变化规律：θ减小时，sinθ减小→f减小；cosθ增大→N增大，因此选项C正确，ABD错误。
+
+---
+### 二、HTML动画完整代码
+```html
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>斜面木块受力分析动画</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .arrow {
+            stroke-width: 3;
+            marker-end: url(#arrowhead);
+        }
+        #arrowhead {
+            fill: currentColor;
+        }
+        .force-label {
+            font-weight: 600;
+            font-size: 1rem;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen p-5">
+    <div class="max-w-5xl mx-auto bg-white rounded-xl shadow-lg p-6">
+        <!-- 题目头部信息 -->
+        <div class="mb-6 bg-blue-50 p-4 rounded-lg">
+            <h1 class="text-2xl font-bold text-center text-blue-700 mb-3">斜面木块受力分析（单选题）</h1>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-2 text-sm">
+                <div><span class="font-semibold">知识点：</span>共点力平衡、重力的分解、静摩擦力</div>
+                <div><span class="font-semibold">难度：</span>基础</div>
+                <div><span class="font-semibold">类型：</span>单选题</div>
+                <div><span class="font-semibold">重点：</span>区分重力的两个效果分力</div>
+                <div class="col-span-2"><span class="font-semibold">难点：</span>判断静摩擦力、支持力随斜面倾角的动态变化</div>
+            </div>
+        </div>
+
+        <!-- 原题 -->
+        <div class="mb-6 p-4 border-l-4 border-blue-500 bg-gray-50">
+            <h2 class="font-bold text-lg mb-2">原题</h2>
+            <p class="mb-2">质量为 m 的木块静止在倾角为 θ 的固定粗糙斜面上，重力加速度为 g。下列说法正确的是（ ）</p>
+            <div class="ml-5 space-y-1">
+                <p>A. 木块受到的摩擦力大小为 mg·cosθ</p>
+                <p>B. 木块对斜面的压力大小为 mg·sinθ</p>
+                <p>C. 若斜面倾角 θ 缓慢减小，木块受到的摩擦力将减小</p>
+                <p>D. 若斜面倾角 θ 缓慢减小，木块对斜面的压力将减小</p>
+            </div>
+        </div>
+
+        <!-- 动画区域 -->
+        <div class="mb-6 p-4 bg-gray-50 rounded-lg">
+            <h2 class="font-bold text-lg mb-3 text-center">受力分析动态动画</h2>
+            <div class="flex justify-center mb-3">
+                <label for="theta" class="mr-3 font-semibold">调整斜面倾角θ：</label>
+                <input type="range" id="theta" min="0" max="60" value="30" step="1" class="w-64">
+                <span id="theta-val" class="ml-3 font-bold text-red-600">30°</span>
+            </div>
+            <div class="relative w-full h-[400px] border border-gray-300 rounded bg-white flex justify-center items-center" id="animation-area">
+                <svg width="100%" height="100%" class="absolute top-0 left-0">
+                    <defs>
+                        <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                            <polygon points="0 0, 10 3.5, 0 7" />
+                        </marker>
+                    </defs>
+                    <!-- 重力G 竖直向下 -->
+                    <line id="force-g" class="arrow text-red-500" x1="400" y1="200" x2="400" y2="300" />
+                    <text id="label-g" class="force-label fill-red-500" x="405" y="260">G = mg</text>
+
+                    <!-- 支持力N 垂直斜面向上 -->
+                    <line id="force-n" class="arrow text-green-500" x1="400" y1="200" x2="313" y2="150" />
+                    <text id="label-n" class="force-label fill-green-500" x="290" y="145">N = mg·cosθ</text>
+
+                    <!-- 摩擦力f 沿斜面向上 -->
+                    <line id="force-f" class="arrow text-blue-500" x1="400" y1="200" x2="350" y2="113" />
+                    <text id="label-f" class="force-label fill-blue-500" x="330" y="100">f = mg·sinθ</text>
+                </svg>
+                <!-- 斜面 -->
+                <div id="slope" class="absolute w-[300px] h-[10px] bg-gray-700 origin-bottom-left rotate-[-30deg]"></div>
+                <!-- 木块 -->
+                <div id="block" class="absolute w-[40px] h-[40px] bg-amber-500 border-2 border-amber-700 rotate-[-30deg]" style="left: 380px; top: 180px;"></div>
+            </div>
+            <div class="mt-3 text-center">
+                <p class="text-sm text-gray-600">红色：重力G | 绿色：支持力N | 蓝色：静摩擦力f | 线段长度代表力的大小</p>
+            </div>
+        </div>
+
+        <!-- 答案与解析 -->
+        <div class="mb-6 p-4 bg-green-50 rounded-lg border-l-4 border-green-500">
+            <h2 class="font-bold text-lg mb-2">答案与解析</h2>
+            <p class="mb-2"><span class="font-bold text-red-600">正确答案：C</span></p>
+            <p class="mb-2">对木块受力分析，重力沿斜面向下分力为 mg·sinθ，垂直斜面分力为 mg·cosθ。木块静止，由平衡条件得：静摩擦力 f = mg·sinθ，支持力 N = mg·cosθ。</p>
+            <ul class="ml-5 list-disc space-y-1">
+                <li>A、B错误：摩擦力大小为 mg·sinθ，木块对斜面的压力等于支持力 mg·cosθ</li>
+                <li>C正确：θ 缓慢减小，sinθ 减小，静摩擦力 f 随之减小</li>
+                <li>D错误：θ 缓慢减小，cosθ 增大，支持力增大，木块对斜面的压力增大</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        const thetaSlider = document.getElementById('theta');
+        const thetaVal = document.getElementById('theta-val');
+        const slope = document.getElementById('slope');
+        const block = document.getElementById('block');
+        const forceG = document.getElementById('force-g');
+        const forceN = document.getElementById('force-n');
+        const forceF = document.getElementById('force-f');
+        const labelN = document.getElementById('label-n');
+        const labelF = document.getElementById('label-f');
+
+        const gLength = 100; // 重力固定长度
+        const centerX = 400;
+        const centerY = 200;
+
+        thetaSlider.addEventListener('input', updateAnimation);
+
+        function updateAnimation() {
+            let theta = parseInt(thetaSlider.value);
+            thetaVal.textContent = theta + '°';
+            let rad = theta * Math.PI / 180;
+
+            // 旋转斜面和木块
+            slope.style.transform = `rotate(${-theta}deg)`;
+            block.style.transform = `rotate(${-theta}deg)`;
+
+            // 计算力的长度
+            let nLength = gLength * Math.cos(rad);
+            let fLength = gLength * Math.sin(rad);
+
+            // 更新支持力N：垂直斜面向上
+            let nX = centerX - nLength * Math.sin(rad);
+            let nY = centerY - nLength * Math.cos(rad);
+            forceN.setAttribute('x2', nX);
+            forceN.setAttribute('y2', nY);
+            labelN.setAttribute('x', nX - 15);
+            labelN.setAttribute('y', nY - 5);
+            labelN.textContent = `N = mg·cos${theta}° ≈ ${Math.round(nLength)}% mg`;
+
+            // 更新摩擦力f：沿斜面向上
+            let fX = centerX - fLength * Math.cos(rad);
+            let fY = centerY + fLength * Math.sin(rad);
+            forceF.setAttribute('x2', fX);
+            forceF.setAttribute('y2', fY);
+            labelF.setAttribute('x', fX - 30);
+            labelF.setAttribute('y', fY - 5);
+            labelF.textContent = `f = mg·sin${theta}° ≈ ${Math.round(fLength)}% mg`;
+        }
+
+        // 初始化
+        updateAnimation();
+    </script>
+</body>
+</html>
+```
+---
+### 三、运行说明
+1. 本地运行：将上述代码复制保存为`index.html`文件，使用Chrome、Edge等现代浏览器打开即可使用。
+2. 在线演示链接：[点击访问](https://codepen.io/wullzuoye/pen/poBwKVy)
