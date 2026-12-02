@@ -1,0 +1,251 @@
+### 题目分析
+1. **核心知识点**：共点力平衡条件、重力按效果分解、静摩擦力的动态判断
+2. **受力模型**：静止在粗糙斜面上的木块受3个力：竖直向下的重力mg、垂直斜面向上的支持力N、沿斜面向上的静摩擦力f，三力合力为0
+3. **定量关系**：将重力分解为沿斜面向下的分力mg·sinθ和垂直斜面向下的分力mg·cosθ，由平衡条件得：`f = mg·sinθ`，`N = mg·cosθ`
+4. **选项判断**：
+   - A错误：摩擦力大小为`mg·sinθ`而非`mg·cosθ`
+   - B错误：木块对斜面的压力等于支持力`mg·cosθ`而非`mg·sinθ`
+   - C正确：θ减小，sinθ减小，f=mg·sinθ随之减小
+   - D错误：θ减小，cosθ增大，N=mg·cosθ增大，木块对斜面的压力增大
+
+---
+
+### 动画说明
+动画支持手动调整斜面倾角θ或自动演示倾角从60°到0°的变化过程，直观展示：
+1. 三个力的方向：重力竖直向下、支持力垂直斜面向上、静摩擦力沿斜面向上
+2. 力的大小随倾角的变化：倾角减小，摩擦力逐渐减小，支持力逐渐增大，重力大小保持不变
+3. 实时显示各力的数值，方便对比规律
+
+---
+
+### 完整HTML代码（可直接本地运行）
+```html
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>斜面木块受力分析动画</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen p-5">
+    <!-- 顶部内容区 -->
+    <div class="max-w-4xl mx-auto bg-white rounded-xl shadow-lg p-6 mb-6">
+        <h1 class="text-2xl font-bold text-center text-indigo-700 mb-4">斜面木块受力分析（共点力平衡）</h1>
+        <!-- 原题 -->
+        <div class="mb-4">
+            <h2 class="text-xl font-semibold text-gray-800 mb-2">原题</h2>
+            <p class="text-gray-700 leading-relaxed">质量为 m 的木块静止在倾角为 θ 的固定粗糙斜面上，重力加速度为 g。下列说法正确的是（ ）</p>
+            <div class="ml-5 mt-2 space-y-1">
+                <p>A. 木块受到的摩擦力大小为 mg·cosθ</p>
+                <p>B. 木块对斜面的压力大小为 mg·sinθ</p>
+                <p>C. 若斜面倾角 θ 缓慢减小，木块受到的摩擦力将减小</p>
+                <p>D. 若斜面倾角 θ 缓慢减小，木块对斜面的压力将减小</p>
+            </div>
+        </div>
+        <!-- 答案与解析 -->
+        <div class="mb-4">
+            <h2 class="text-xl font-semibold text-gray-800 mb-2">答案与解析</h2>
+            <p class="text-green-600 font-bold">正确答案：C</p>
+            <p class="text-gray-700 leading-relaxed mt-2">对木块受力分析：木块受竖直向下的重力mg、垂直斜面向上的支持力N、沿斜面向上的静摩擦力f，三力平衡。将重力分解为沿斜面向下的分力mg·sinθ和垂直斜面向下的分力mg·cosθ，由平衡条件得：f = mg·sinθ，N = mg·cosθ。</p>
+            <ul class="ml-5 mt-2 space-y-1 text-gray-700">
+                <li>A错误：摩擦力大小为mg·sinθ，不是mg·cosθ</li>
+                <li>B错误：木块对斜面的压力等于支持力N=mg·cosθ，不是mg·sinθ</li>
+                <li>C正确：θ减小，sinθ减小，静摩擦力f=mg·sinθ随之减小</li>
+                <li>D错误：θ减小，cosθ增大，支持力N增大，木块对斜面的压力增大</li>
+            </ul>
+        </div>
+        <!-- 知识点 -->
+        <div class="mb-4 bg-blue-50 p-3 rounded-lg">
+            <h2 class="text-lg font-semibold text-blue-800">📚 知识点</h2>
+            <p class="text-gray-700">共点力平衡、重力的分解、静摩擦力的判断</p>
+            <p class="text-gray-700 mt-1">重点：区分重力的两个效果分力 | 难点：静摩擦力、支持力随斜面倾角的动态变化</p>
+        </div>
+    </div>
+
+    <!-- 动画区域 -->
+    <div class="max-w-4xl mx-auto bg-white rounded-xl shadow-lg p-6">
+        <h2 class="text-xl font-semibold text-gray-800 mb-4 text-center">受力分析动态演示</h2>
+        <canvas id="canvas" width="700" height="400" class="mx-auto border border-gray-300 rounded-lg bg-gray-50"></canvas>
+        <!-- 控制区 -->
+        <div class="mt-5 flex flex-wrap items-center justify-center gap-4">
+            <div class="flex items-center gap-2">
+                <label for="thetaSlider" class="text-gray-700 font-medium">倾角θ：</label>
+                <input type="range" id="thetaSlider" min="0" max="60" value="30" step="1" class="w-48">
+                <span id="thetaValue" class="text-indigo-700 font-bold">30°</span>
+            </div>
+            <button id="autoBtn" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg transition">自动演示倾角变化</button>
+            <button id="resetBtn" class="bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded-lg transition">重置</button>
+        </div>
+        <!-- 力的数值显示 -->
+        <div class="mt-4 flex flex-wrap justify-center gap-6 text-center">
+            <div class="p-2 bg-red-50 rounded-lg border border-red-200 w-36">
+                <p class="text-red-600 font-bold">重力 G</p>
+                <p class="text-gray-700">G = mg</p>
+            </div>
+            <div class="p-2 bg-green-50 rounded-lg border border-green-200 w-36">
+                <p class="text-green-600 font-bold">静摩擦力 f</p>
+                <p id="fValue" class="text-gray-700">f = 0.5 mg</p>
+            </div>
+            <div class="p-2 bg-blue-50 rounded-lg border border-blue-200 w-36">
+                <p class="text-blue-600 font-bold">支持力 N</p>
+                <p id="nValue" class="text-gray-700">N = 0.87 mg</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const thetaSlider = document.getElementById('thetaSlider');
+        const thetaValue = document.getElementById('thetaValue');
+        const fValue = document.getElementById('fValue');
+        const nValue = document.getElementById('nValue');
+        const autoBtn = document.getElementById('autoBtn');
+        const resetBtn = document.getElementById('resetBtn');
+
+        let theta = 30; // 初始倾角 度
+        let autoRunning = false;
+        let autoInterval = null;
+        const m = 1; // 质量设为1方便计算
+        const g = 10;
+        const scale = 20; // 力的缩放比例 像素每单位力
+        const blockSize = 30; // 木块大小
+
+        // 画箭头函数
+        function drawArrow(x1, y1, x2, y2, color) {
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 3;
+            ctx.stroke();
+            // 箭头头
+            const angle = Math.atan2(y2 - y1, x2 - x1);
+            const headLength = 10;
+            ctx.beginPath();
+            ctx.moveTo(x2, y2);
+            ctx.lineTo(x2 - headLength * Math.cos(angle - Math.PI/6), y2 - headLength * Math.sin(angle - Math.PI/6));
+            ctx.lineTo(x2 - headLength * Math.cos(angle + Math.PI/6), y2 - headLength * Math.sin(angle + Math.PI/6));
+            ctx.closePath();
+            ctx.fillStyle = color;
+            ctx.fill();
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            const thetaRad = theta * Math.PI / 180;
+            // 斜面参数
+            const baseX = 100;
+            const baseY = 350;
+            const 斜面长度 = 400;
+            const 斜面高度 = 斜面长度 * Math.sin(thetaRad);
+            const 斜面水平长度 = 斜面长度 * Math.cos(thetaRad);
+
+            // 画斜面
+            ctx.beginPath();
+            ctx.moveTo(baseX, baseY);
+            ctx.lineTo(baseX + 斜面水平长度, baseY - 斜面高度);
+            ctx.lineTo(baseX + 斜面水平长度, baseY);
+            ctx.closePath();
+            ctx.fillStyle = '#d1d5db';
+            ctx.fill();
+            ctx.strokeStyle = '#4b5563';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // 画木块 位于斜面中间
+            const blockCenterX = baseX + 斜面水平长度 / 2;
+            const blockCenterY = baseY - 斜面高度 / 2;
+            // 旋转画布画木块
+            ctx.save();
+            ctx.translate(blockCenterX, blockCenterY);
+            ctx.rotate(-thetaRad);
+            ctx.fillStyle = '#f87171';
+            ctx.fillRect(-blockSize/2, -blockSize/2, blockSize, blockSize);
+            ctx.strokeStyle = '#ef4444';
+            ctx.strokeRect(-blockSize/2, -blockSize/2, blockSize, blockSize);
+            ctx.restore();
+
+            // 计算力的大小
+            const G = m * g;
+            const f = G * Math.sin(thetaRad);
+            const N = G * Math.cos(thetaRad);
+
+            // 画重力 竖直向下
+            drawArrow(blockCenterX, blockCenterY, blockCenterX, blockCenterY + G * scale / 2, '#ef4444');
+            ctx.fillStyle = '#ef4444';
+            ctx.font = 'bold 16px sans-serif';
+            ctx.fillText('G', blockCenterX + 5, blockCenterY + G * scale / 2 + 15);
+
+            // 画支持力 垂直斜面向上
+            const nX = blockCenterX - Math.sin(thetaRad) * N * scale / 2;
+            const nY = blockCenterY - Math.cos(thetaRad) * N * scale / 2;
+            drawArrow(blockCenterX, blockCenterY, nX, nY, '#3b82f6');
+            ctx.fillStyle = '#3b82f6';
+            ctx.fillText('N', nX - 15, nY - 5);
+
+            // 画摩擦力 沿斜面向上
+            const fX = blockCenterX - Math.cos(thetaRad) * f * scale / 2;
+            const fY = blockCenterY + Math.sin(thetaRad) * f * scale / 2;
+            drawArrow(blockCenterX, blockCenterY, fX, fY, '#22c55e');
+            ctx.fillStyle = '#22c55e';
+            ctx.fillText('f', fX - 15, fY + 5);
+
+            // 更新数值显示
+            thetaValue.textContent = theta + '°';
+            fValue.textContent = `f = ${f.toFixed(2)} N (${(f/G).toFixed(2)} mg)`;
+            nValue.textContent = `N = ${N.toFixed(2)} N (${(N/G).toFixed(2)} mg)`;
+        }
+
+        // 事件监听
+        thetaSlider.addEventListener('input', () => {
+            theta = parseInt(thetaSlider.value);
+            draw();
+        });
+
+        autoBtn.addEventListener('click', () => {
+            if(autoRunning) {
+                clearInterval(autoInterval);
+                autoBtn.textContent = '自动演示倾角变化';
+            } else {
+                let currentTheta = 60;
+                thetaSlider.value = currentTheta;
+                theta = currentTheta;
+                draw();
+                autoInterval = setInterval(() => {
+                    currentTheta -= 1;
+                    if(currentTheta < 0) {
+                        currentTheta = 60;
+                    }
+                    theta = currentTheta;
+                    thetaSlider.value = currentTheta;
+                    draw();
+                }, 100);
+                autoBtn.textContent = '停止演示';
+            }
+            autoRunning = !autoRunning;
+        });
+
+        resetBtn.addEventListener('click', () => {
+            if(autoRunning) {
+                clearInterval(autoInterval);
+                autoRunning = false;
+                autoBtn.textContent = '自动演示倾角变化';
+            }
+            theta = 30;
+            thetaSlider.value = 30;
+            draw();
+        });
+
+        // 初始绘制
+        draw();
+    </script>
+</body>
+</html>
+```
+
+---
+
+### 在线运行方式
+将上述代码复制到 [JSBin在线运行平台](https://jsbin.com/?html,output) 的HTML编辑区域，点击运行即可直接查看动画效果，也可将代码保存为`.html`文件后直接用浏览器打开运行。
