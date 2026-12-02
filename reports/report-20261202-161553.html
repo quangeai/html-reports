@@ -1,0 +1,641 @@
+---
+## 知识点与解题过程
+### 考点分析
+1. 共点力平衡条件应用：静止物体合力为零，易错点为混淆静摩擦与滑动摩擦的计算逻辑。
+2. 重力正交分解规则：沿斜面分量为mg sinθ、垂直斜面分量为mg cosθ，易错点为将sinθ与cosθ的对应分量颠倒。
+3. 牛顿第三定律：木块对斜面的压力与斜面对木块的支持力等大反向，易错点为混淆受力物体。
+4. 静摩擦力动态分析：倾角缓慢变化过程始终视为平衡态，易错点为错误认为摩擦力随倾角减小而增大。
+
+### 解题过程
+1. **依据**：共点力平衡条件（静止物体合力为零），木块受3个力：竖直向下重力G、垂直斜面向上支持力N、沿斜面向上静摩擦力f，三力平衡。
+2. **依据**：重力沿斜面/垂直斜面正交分解
+   公式：G∥ = mg sinθ（沿斜面向下分量），G⊥ = mg cosθ（垂直斜面向下分量）
+   代入示例值m=1kg、g=9.8m/s²、θ=30°，得G∥=4.9N，G⊥≈8.49N。
+3. **依据**：沿斜面方向合力为零
+   公式：f = G∥ = mg sinθ
+   代入得f=4.9N，故选项A错误。
+4. **依据**：垂直斜面方向合力为零
+   公式：N = G⊥ = mg cosθ
+   代入得N≈8.49N，由牛顿第三定律，木块对斜面压力等于N，故选项B错误。
+5. **动态分析**：θ缓慢减小视为平衡态，sinθ随θ减小而减小，故f减小，选项C正确；cosθ随θ减小而增大，故N增大、对应压力也增大，选项D错误。
+
+### 最终答案
+正确选项为 **C**，保留2位有效数字，静摩擦力、支持力随倾角减小分别减小、增大。
+---
+
+## 完整HTML动画代码
+```html
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>斜面静力学动态分析</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+        }
+        body {
+            background-color: #f8fafc;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        .badge {
+            display: inline-block;
+            background-color: #2563eb;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 500;
+            margin-bottom: 10px;
+        }
+        h1 {
+            font-size: 28px;
+            color: #1e293b;
+            margin-bottom: 8px;
+        }
+        .subtitle {
+            color: #64748b;
+            font-size: 16px;
+            margin-bottom: 24px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1.6fr 1fr;
+            gap: 24px;
+        }
+        @media (max-width: 980px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+        }
+        .card {
+            background: white;
+            border: 1px solid #e8edf5;
+            border-radius: 18px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+        canvas {
+            width: 100%;
+            border-radius: 12px;
+            background: #f8fafc;
+            background-image: radial-gradient(#e2e8f0 1.1px, transparent 1.1px);
+            background-size: 20px 20px;
+        }
+        .controls {
+            margin-top: 16px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+        }
+        button {
+            padding: 8px 16px;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            background: white;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.2s;
+        }
+        button:hover {
+            background: #f1f5f9;
+        }
+        button.active {
+            background: #2563eb;
+            color: white;
+            border-color: #2563eb;
+        }
+        .slider {
+            flex: 1;
+            min-width: 200px;
+            height: 6px;
+            border-radius: 3px;
+            background: #e2e8f0;
+            outline: none;
+            -webkit-appearance: none;
+        }
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #2563eb;
+            cursor: pointer;
+        }
+        .data-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+        .data-item {
+            text-align: center;
+            padding: 12px;
+            border-radius: 12px;
+            background: #f8fafc;
+        }
+        .data-label {
+            font-size: 14px;
+            color: #64748b;
+        }
+        .data-value {
+            font-size: 20px;
+            font-weight: 600;
+            color: #1e293b;
+            font-family: 'Courier New', monospace;
+        }
+        .chart {
+            height: 200px;
+            margin-bottom: 20px;
+            border-radius: 12px;
+            background: #f8fafc;
+            position: relative;
+            padding: 16px;
+        }
+        .legend {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+        }
+        .legend-dot {
+            width: 16px;
+            height: 16px;
+            border-radius: 4px;
+        }
+        .bottom-section {
+            max-width: 1200px;
+            margin: 24px auto 0;
+        }
+        .problem {
+            margin-bottom: 24px;
+            padding: 20px;
+            background: white;
+            border-radius: 18px;
+            border: 1px solid #e8edf5;
+        }
+        .two-col {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            margin-bottom: 24px;
+        }
+        @media (max-width: 768px) {
+            .two-col {
+                grid-template-columns: 1fr;
+            }
+        }
+        .answer {
+            padding: 20px;
+            background: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            border-radius: 18px;
+            font-size: 18px;
+            font-weight: 600;
+            color: #166534;
+            text-align: center;
+        }
+        .answer-cards {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+            margin-top: 12px;
+        }
+        .answer-card {
+            background: white;
+            padding: 12px;
+            border-radius: 12px;
+            text-align: center;
+        }
+        .answer-card-label {
+            font-size: 14px;
+            color: #64748b;
+        }
+        .answer-card-value {
+            font-size: 20px;
+            font-family: 'Courier New', monospace;
+            color: #1e293b;
+        }
+    </style>
+</head>
+<body>
+    <div style="max-width: 1200px; margin: 0 auto;">
+        <div class="badge">物理 · 共点力平衡</div>
+        <h1>斜面静力学动态分析</h1>
+        <p class="subtitle">木块静止时受力随斜面倾角的变化规律</p>
+    </div>
+
+    <div class="container">
+        <!-- 左栏：动画区域 -->
+        <div class="card">
+            <canvas id="canvas" width="760" height="560"></canvas>
+            <div class="controls">
+                <button id="playBtn">播放</button>
+                <button id="resetBtn">重置</button>
+                <button id="speedBtn">1.0×</button>
+                <button id="layerForce" class="active">受力分析</button>
+                <button id="layerComp">正交分解</button>
+                <input type="range" id="slider" class="slider" min="10" max="30" value="30" step="0.5">
+            </div>
+        </div>
+
+        <!-- 右栏：数据与图表 -->
+        <div>
+            <div class="card">
+                <div class="data-grid">
+                    <div class="data-item">
+                        <div class="data-label">倾角 θ / °</div>
+                        <div class="data-value" id="valTheta">30.0</div>
+                    </div>
+                    <div class="data-item">
+                        <div class="data-label">静摩擦 f / N</div>
+                        <div class="data-value" id="valF">4.90</div>
+                    </div>
+                    <div class="data-item">
+                        <div class="data-label">支持力 N / N</div>
+                        <div class="data-value" id="valN">8.49</div>
+                    </div>
+                    <div class="data-item">
+                        <div class="data-label">重力 G / N</div>
+                        <div class="data-value" id="valG">9.80</div>
+                    </div>
+                </div>
+
+                <div class="chart" id="chart">
+                    <canvas id="chartCanvas" width="320" height="160"></canvas>
+                </div>
+
+                <div class="legend">
+                    <div class="legend-item">
+                        <div class="legend-dot" style="background: #e11d48;"></div>
+                        <span>重力 G (竖直向下)</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-dot" style="background: #2563eb;"></div>
+                        <span>支持力 N (垂直斜面向上)</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-dot" style="background: #d97706;"></div>
+                        <span>静摩擦力 f (沿斜面向上)</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-dot" style="background: #fb7185;"></div>
+                        <span>重力分量 (虚线)</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="bottom-section">
+        <div class="problem">
+            <h3 style="margin-bottom: 12px; color: #1e293b;">原题</h3>
+            <p>质量为 m 的木块静止在倾角为 θ 的固定粗糙斜面上，重力加速度为 g。下列说法正确的是（ ）</p>
+            <p style="margin-top: 8px;">A. 木块受到的摩擦力大小为 mg·cosθ</p>
+            <p>B. 木块对斜面的压力大小为 mg·sinθ</p>
+            <p>C. 若斜面倾角 θ 缓慢减小，木块受到的摩擦力将减小</p>
+            <p>D. 若斜面倾角 θ 缓慢减小，木块对斜面的压力将减小</p>
+        </div>
+
+        <div class="two-col">
+            <div class="card">
+                <h3 style="margin-bottom: 12px; color: #1e293b;">知识点</h3>
+                <ul style="padding-left: 20px; color: #334155;">
+                    <li>共点力平衡条件</li>
+                    <li>重力的正交分解</li>
+                    <li>静摩擦力的动态分析</li>
+                    <li>牛顿第三定律</li>
+                </ul>
+            </div>
+            <div class="card">
+                <h3 style="margin-bottom: 12px; color: #1e293b;">核心公式</h3>
+                <p style="font-family: 'Courier New', monospace; color: #334155;">G = mg</p>
+                <p style="font-family: 'Courier New', monospace; color: #334155;">G∥ = mg sinθ</p>
+                <p style="font-family: 'Courier New', monospace; color: #334155;">G⊥ = mg cosθ</p>
+                <p style="font-family: 'Courier New', monospace; color: #334155;">f = G∥, N = G⊥ (平衡态)</p>
+            </div>
+        </div>
+
+        <div class="answer">
+            正确答案：C
+            <div class="answer-cards">
+                <div class="answer-card">
+                    <div class="answer-card-label">θ减小，sinθ</div>
+                    <div class="answer-card-value">减小</div>
+                </div>
+                <div class="answer-card">
+                    <div class="answer-card-label">静摩擦力 f</div>
+                    <div class="answer-card-value">减小</div>
+                </div>
+                <div class="answer-card">
+                    <div class="answer-card-label">支持力 N</div>
+                    <div class="answer-card-value">增大</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 物理常量
+        const m = 1; // kg
+        const g = 9.8; // m/s²
+        const G = m * g; // N
+        let theta = 30 * Math.PI / 180; // rad
+        let G_par = G * Math.sin(theta);
+        let G_perp = G * Math.cos(theta);
+        let f = G_par;
+        let N = G_perp;
+
+        // 绘图参数
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = 760 * dpr;
+        canvas.height = 560 * dpr;
+        ctx.scale(dpr, dpr);
+        const k = 12; // px/N 力的比例尺
+        const cx = 300, cy = 260; // 木块中心
+        const blockW = 70, blockH = 70; // 木块尺寸
+        const slopeLen = 400; // 斜面长度
+
+        // 动画状态
+        let isPlaying = false;
+        let speed = 1.0;
+        let showForce = true;
+        let showComp = false;
+        let lastTime = 0;
+
+        // 控件绑定
+        const playBtn = document.getElementById('playBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const speedBtn = document.getElementById('speedBtn');
+        const layerForce = document.getElementById('layerForce');
+        const layerComp = document.getElementById('layerComp');
+        const slider = document.getElementById('slider');
+
+        playBtn.addEventListener('click', () => {
+            isPlaying = !isPlaying;
+            playBtn.textContent = isPlaying ? '暂停' : '播放';
+        });
+
+        resetBtn.addEventListener('click', () => {
+            isPlaying = false;
+            playBtn.textContent = '播放';
+            theta = 30 * Math.PI / 180;
+            slider.value = 30;
+            updatePhysics();
+        });
+
+        speedBtn.addEventListener('click', () => {
+            speed = speed === 1.0 ? 0.5 : 1.0;
+            speedBtn.textContent = speed === 1.0 ? '1.0×' : '0.5×';
+        });
+
+        layerForce.addEventListener('click', () => {
+            showForce = !showForce;
+            layerForce.classList.toggle('active', showForce);
+        });
+
+        layerComp.addEventListener('click', () => {
+            showComp = !showComp;
+            layerComp.classList.toggle('active', showComp);
+        });
+
+        slider.addEventListener('input', () => {
+            isPlaying = false;
+            playBtn.textContent = '播放';
+            theta = slider.value * Math.PI / 180;
+            updatePhysics();
+        });
+
+        function updatePhysics() {
+            G_par = G * Math.sin(theta);
+            G_perp = G * Math.cos(theta);
+            f = G_par;
+            N = G_perp;
+            document.getElementById('valTheta').textContent = (theta * 180 / Math.PI).toFixed(1);
+            document.getElementById('valF').textContent = f.toFixed(2);
+            document.getElementById('valN').textContent = N.toFixed(2);
+            document.getElementById('valG').textContent = G.toFixed(2);
+        }
+
+        function drawArrow(x1, y1, x2, y2, color, label = '') {
+            const headLen = 14;
+            const angle = Math.atan2(y2 - y1, x2 - x1);
+            ctx.lineWidth = 4;
+            ctx.strokeStyle = color;
+            ctx.fillStyle = color;
+            ctx.lineCap = 'round';
+            
+            // 箭头线
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.stroke();
+
+            // 箭头头
+            ctx.beginPath();
+            ctx.moveTo(x2, y2);
+            ctx.lineTo(x2 - headLen * Math.cos(angle - Math.PI / 6), y2 - headLen * Math.sin(angle - Math.PI / 6));
+            ctx.lineTo(x2 - headLen * Math.cos(angle + Math.PI / 6), y2 - headLen * Math.sin(angle + Math.PI / 6));
+            ctx.closePath();
+            ctx.fill();
+
+            // 标签
+            if (label) {
+                const offsetX = 12 * Math.cos(angle - Math.PI / 2);
+                const offsetY = 12 * Math.sin(angle - Math.PI / 2);
+                ctx.font = 'bold 16px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.strokeStyle = 'white';
+                ctx.lineWidth = 4;
+                ctx.strokeText(label, x2 + offsetX, y2 + offsetY);
+                ctx.fillStyle = color;
+                ctx.fillText(label, x2 + offsetX, y2 + offsetY);
+            }
+        }
+
+        function drawDashedArrow(x1, y1, x2, y2, color, label = '') {
+            const headLen = 14;
+            const angle = Math.atan2(y2 - y1, x2 - x1);
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = color;
+            ctx.fillStyle = color;
+            ctx.setLineDash([6, 4]);
+            ctx.lineCap = 'round';
+            
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(x2, y2);
+            ctx.lineTo(x2 - headLen * Math.cos(angle - Math.PI / 6), y2 - headLen * Math.sin(angle - Math.PI / 6));
+            ctx.lineTo(x2 - headLen * Math.cos(angle + Math.PI / 6), y2 - headLen * Math.sin(angle + Math.PI / 6));
+            ctx.closePath();
+            ctx.fill();
+            ctx.setLineDash([]);
+
+            if (label) {
+                const offsetX = 12 * Math.cos(angle + Math.PI / 2);
+                const offsetY = 12 * Math.sin(angle + Math.PI / 2);
+                ctx.font = 'bold 16px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.strokeStyle = 'white';
+                ctx.lineWidth = 4;
+                ctx.strokeText(label, x2 + offsetX, y2 + offsetY);
+                ctx.fillStyle = color;
+                ctx.fillText(label, x2 + offsetX, y2 + offsetY);
+            }
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, 760, 560);
+            
+            // 斜面
+            const slopeX1 = cx - slopeLen * 0.6 * Math.cos(theta);
+            const slopeY1 = cy + slopeLen * 0.6 * Math.sin(theta);
+            const slopeX2 = cx + slopeLen * 0.4 * Math.cos(theta);
+            const slopeY2 = cy - slopeLen * 0.4 * Math.sin(theta);
+            const gradient = ctx.createLinearGradient(slopeX1, slopeY1, slopeX2, slopeY2);
+            gradient.addColorStop(0, '#eff3f9');
+            gradient.addColorStop(1, '#dbe3ee');
+            ctx.fillStyle = gradient;
+            ctx.strokeStyle = '#b7c3d5';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(slopeX1, slopeY1);
+            ctx.lineTo(slopeX2, slopeY2);
+            ctx.lineTo(slopeX2, slopeY1);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // 斜面粗糙纹理
+            ctx.strokeStyle = '#8ea0b8';
+            ctx.lineWidth = 1;
+            for (let i = 0; i < slopeLen; i += 20) {
+                const x = slopeX1 + i * Math.cos(theta);
+                const y = slopeY1 - i * Math.sin(theta);
+                ctx.beginPath();
+                ctx.moveTo(x, y);
+                ctx.lineTo(x + 10 * Math.cos(theta + Math.PI / 2), y + 10 * Math.sin(theta + Math.PI / 2));
+                ctx.stroke();
+            }
+
+            // 倾角标注
+            ctx.beginPath();
+            ctx.arc(slopeX1, slopeY1, 30, -theta, 0);
+            ctx.strokeStyle = '#8ea0b8';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.font = 'bold 16px sans-serif';
+            ctx.fillStyle = '#8ea0b8';
+            ctx.fillText(`θ = ${(theta*180/Math.PI).toFixed(1)}°`, slopeX1 + 40, slopeY1 - 10);
+
+            // 木块
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.rotate(-theta);
+            ctx.fillStyle = '#f8fafc';
+            ctx.strokeStyle = '#94a3b8';
+            ctx.lineWidth = 2;
+            ctx.fillRect(-blockW/2, -blockH/2, blockW, blockH);
+            ctx.strokeRect(-blockW/2, -blockH/2, blockW, blockH);
+            ctx.fillStyle = '#1e293b';
+            ctx.font = 'bold 18px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(`m = ${m} kg`, 0, 5);
+            ctx.restore();
+
+            // 受力
+            if (showForce) {
+                // 重力
+                drawArrow(cx, cy, cx, cy + G * k, '#e11d48', `G = ${G.toFixed(1)} N`);
+                // 支持力
+                const nx = cx - N * k * Math.sin(theta);
+                const ny = cy - N * k * Math.cos(theta);
+                drawArrow(cx, cy, nx, ny, '#2563eb', `N = ${N.toFixed(1)} N`);
+                // 摩擦力
+                const fx = cx - f * k * Math.cos(theta);
+                const fy = cy + f * k * Math.sin(theta);
+                drawArrow(cx, cy, fx, fy, '#d97706', `f = ${f.toFixed(1)} N`);
+            }
+
+            // 正交分解
+            if (showComp) {
+                const gx = cx + G_par * k * Math.cos(theta);
+                const gy = cy + G_par * k * Math.sin(theta);
+                const gx2 = cx + G_perp * k * Math.sin(theta);
+                const gy2 = cy + G_perp * k * Math.cos(theta);
+                drawDashedArrow(cx, cy, gx, gy, '#fb7185', `G∥ = ${G_par.toFixed(1)} N`);
+                drawDashedArrow(cx, cy, gx2, gy2, '#fb7185', `G⊥ = ${G_perp.toFixed(1)} N`);
+                // 平行四边形
+                ctx.strokeStyle = '#fb7185';
+                ctx.lineWidth = 1.5;
+                ctx.setLineDash([4,4]);
+                ctx.beginPath();
+                ctx.moveTo(gx, gy);
+                ctx.lineTo(cx, cy + G*k);
+                ctx.lineTo(gx2, gy2);
+                ctx.stroke();
+                ctx.setLineDash([]);
+            }
+
+            // 比例尺
+            ctx.fillStyle = 'rgba(255,255,255,0.8)';
+            ctx.fillRect(20, 20, 80, 40);
+            ctx.strokeStyle = '#1e293b';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(30, 40);
+            ctx.lineTo(30 + 5*k, 40);
+            ctx.stroke();
+            ctx.fillStyle = '#1e293b';
+            ctx.font = '14px sans-serif';
+            ctx.fillText('5 N', 30 + 2.5*k, 35);
+        }
+
+        function animate(timestamp) {
+            const dt = Math.min((timestamp - lastTime) / 1000, 0.05);
+            lastTime = timestamp;
+
+            if (isPlaying) {
+                theta -= speed * dt * Math.PI / 180;
+                if (theta < 10 * Math.PI / 180) theta = 30 * Math.PI / 180;
+                slider.value = theta * 180 / Math.PI;
+                updatePhysics();
+            }
+
+            draw();
+            requestAnimationFrame(animate);
+        }
+
+        updatePhysics();
+        animate(0);
+    </script>
+</body>
+</html>
+```
+---
+
+## 打开方式说明
+1. 将上述完整代码复制到记事本或其他代码编辑器中
+2. 将文件保存为后缀名为 `.html` 的格式（例如 `slope_static.html`）
+3. 使用Chrome、Edge、Firefox等现代浏览器打开该文件，即可正常运行动画
+4. 支持操作：拖动滑块直接调整斜面倾角、点击播放按钮自动演示倾角变化过程、切换图层显隐受力分析与正交分解、调整动画倍速。
