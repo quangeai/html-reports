@@ -1,0 +1,190 @@
+### 题目分析
+1. 核心知识点：牛顿第二定律、超重与失重概念
+2. 现象①（加速上升，超重）分析：
+电梯启动上升时加速度竖直向上，根据牛顿第二定律，人所受合力与加速度方向一致，可得公式 N - mg = ma，推导得支持力 N = mg + ma > mg。体重秤示数等于人对秤的压力，与支持力N是相互作用力大小相等，因此示数大于实际体重，属于超重现象。
+3. 现象②（减速上升，失重）分析：
+电梯减速上升时加速度竖直向下，合力向下，可得公式 mg - N = ma，推导得支持力 N = mg - ma < mg，因此体重秤示数小于实际体重，属于失重现象。
+4. 超重失重本质：仅物体的视重（体重秤测量的支持力/压力）发生变化，物体自身的实际重力大小始终不变，超重失重仅由加速度方向决定，与运动方向无直接关联。
+
+---
+
+### 完整HTML动画代码
+```html
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>电梯超重失重现象演示</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .elevator {
+            width: 220px;
+            height: 500px;
+            border: 3px solid #4b5563;
+            background: #f3f4f6;
+            position: relative;
+            margin: 20px auto;
+            overflow: hidden;
+        }
+        .person {
+            width: 60px;
+            height: 120px;
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+        .scale {
+            width: 100px;
+            height: 25px;
+            background: #1f2937;
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 13px;
+            border-radius: 4px;
+        }
+        .force-arrow {
+            position: absolute;
+            display: flex;
+            align-items: center;
+            font-weight: bold;
+            font-size: 16px;
+        }
+        .arrow-head {
+            width: 0;
+            height: 0;
+            border-left: 8px solid transparent;
+            border-right: 8px solid transparent;
+        }
+        .a-arrow {
+            position: absolute;
+            right: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-weight: bold;
+            color: #10b981;
+            display: none;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 p-5 max-w-4xl mx-auto">
+    <h1 class="text-2xl font-bold text-center text-blue-700 mb-6">电梯超重失重现象分析演示</h1>
+    
+    <!-- 原题区域 -->
+    <div class="bg-white rounded-lg shadow p-4 mb-5">
+        <h2 class="text-xl font-semibold mb-2">原题</h2>
+        <p class="mb-2">某同学站在电梯内的体重秤上，观察到两个现象：①电梯从静止启动上升时，体重秤示数大于自己的实际体重；②电梯快到目标楼层减速上升时，体重秤示数小于自己的实际体重。</p>
+        <p>请结合牛顿运动定律，分别解释两种现象的成因，并说明“超重”“失重”的物理本质。</p>
+    </div>
+
+    <!-- 知识点区域 -->
+    <div class="bg-blue-50 rounded-lg shadow p-4 mb-5">
+        <h2 class="text-xl font-semibold mb-2">核心知识点</h2>
+        <p>牛顿第二定律、超重与失重概念</p>
+        <p class="mt-2 text-red-600 font-medium">重点：区分运动方向和加速度方向 | 难点：超重失重仅视重变化，实际重力不变</p>
+    </div>
+
+    <!-- 答案解析区域 -->
+    <div class="bg-green-50 rounded-lg shadow p-4 mb-5">
+        <h2 class="text-xl font-semibold mb-2">参考答案与解析</h2>
+        <p class="mb-2">① 电梯加速上升：加速度竖直向上，由牛顿第二定律 N - mg = ma，得N = mg + ma > mg，体重秤示数等于人对秤的压力（与支持力N是相互作用力），因此示数大于实际体重，属于超重现象。</p>
+        <p class="mb-2">② 电梯减速上升：加速度竖直向下，由牛顿第二定律 mg - N = ma，得N = mg - ma < mg，因此体重秤示数小于实际体重，属于失重现象。</p>
+        <p class="font-semibold">★ 本质：超重、失重只是视重（支持力/压力）发生变化，物体自身重力大小始终不变，仅与加速度方向有关，与运动方向无关。</p>
+    </div>
+
+    <!-- 动画区域 -->
+    <div class="bg-white rounded-lg shadow p-5 mb-5">
+        <h2 class="text-xl font-semibold mb-4 text-center">动画演示</h2>
+        <div class="flex flex-wrap justify-center gap-3 mb-4">
+            <button onclick="reset()" class="bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded">重置</button>
+            <button onclick="showUniform()" class="bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded">匀速/静止状态</button>
+            <button onclick="showOverweight()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded">加速上升（超重）</button>
+            <button onclick="showWeightless()" class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded">减速上升（失重）</button>
+        </div>
+        <div class="elevator" id="elevator">
+            <div class="scale" id="scale">示数：50kg</div>
+            <div class="person" id="person">
+                <!-- 简笔画人 -->
+                <div class="w-10 h-10 rounded-full bg-yellow-300 mx-auto"></div>
+                <div class="w-3 h-20 bg-blue-500 mx-auto mt-1"></div>
+            </div>
+            <!-- 重力G箭头 -->
+            <div class="force-arrow" id="g-arrow" style="left: 30px; top: 140px; flex-direction: column;">
+                <span class="mb-1 text-red-600">G</span>
+                <div class="w-1 h-[240px] bg-red-600"></div>
+                <div class="arrow-head border-t-[12px] border-t-red-600"></div>
+            </div>
+            <!-- 支持力N箭头 -->
+            <div class="force-arrow" id="n-arrow" style="right: 30px; bottom: 20px; flex-direction: column-reverse;">
+                <span class="mt-1 text-blue-600">N</span>
+                <div class="w-1 h-[240px] bg-blue-600" id="n-line"></div>
+                <div class="arrow-head border-b-[12px] border-b-blue-600"></div>
+            </div>
+            <!-- 加速度a箭头 -->
+            <div class="a-arrow" id="a-arrow">
+                <span>a</span>
+                <div class="w-1 h-[60px] bg-green-500 mx-auto" id="a-line"></div>
+                <div class="arrow-head" id="a-head"></div>
+            </div>
+        </div>
+        <div class="text-center mt-3">
+            <p class="text-red-600 inline-block mr-4">■ 重力G（大小始终不变）</p>
+            <p class="text-blue-600 inline-block mr-4">■ 支持力N（大小随加速度变化）</p>
+            <p class="text-green-600 inline-block">■ 加速度a</p>
+        </div>
+    </div>
+
+    <script>
+        const scale = document.getElementById('scale');
+        const nLine = document.getElementById('n-line');
+        const aArrow = document.getElementById('a-arrow');
+        const aHead = document.getElementById('a-head');
+        const actualWeight = 50; // 实际体重50kg
+
+        function reset() {
+            showUniform();
+        }
+
+        function showUniform() {
+            scale.textContent = `示数：${actualWeight}kg`;
+            nLine.style.height = '240px'; // 和重力G长度相同
+            aArrow.style.display = 'none';
+        }
+
+        function showOverweight() {
+            scale.textContent = `示数：${actualWeight + 10}kg`;
+            nLine.style.height = '300px'; // 比重力G长
+            aArrow.style.display = 'block';
+            aArrow.style.flexDirection = 'column';
+            aHead.style.borderBottom = '12px solid #10b981';
+            aHead.style.borderTop = 'none';
+        }
+
+        function showWeightless() {
+            scale.textContent = `示数：${actualWeight - 10}kg`;
+            nLine.style.height = '180px'; // 比重力G短
+            aArrow.style.display = 'block';
+            aArrow.style.flexDirection = 'column-reverse';
+            aHead.style.borderTop = '12px solid #10b981';
+            aHead.style.borderBottom = 'none';
+        }
+
+        // 初始化
+        window.onload = reset;
+    </script>
+</body>
+</html>
+```
+
+---
+
+### 运行说明
+将上述代码复制保存为`电梯超重失重演示.html`文件，直接用Chrome、Edge等任意主流浏览器打开即可使用；也可将代码粘贴到在线HTML运行平台（[https://jsrun.net/](https://jsrun.net/)）直接在线预览交互效果。
