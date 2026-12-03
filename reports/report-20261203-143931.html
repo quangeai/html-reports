@@ -1,0 +1,228 @@
+### 一、题目分析
+#### 核心知识点
+共点力平衡条件、重力的效果分解、静摩擦力判断、牛顿第三定律
+#### 题干分析
+质量为m的木块静止在倾角为θ的固定粗糙斜面上，受力平衡：木块受竖直向下的重力mg、垂直斜面向上的支持力N、沿斜面向上的静摩擦力f。重力可分解为沿斜面向下的分力mg sinθ和垂直斜面向下的分力mg cosθ，由平衡条件得：f = mg sinθ，N = mg cosθ。木块对斜面的压力与支持力N是相互作用力，大小相等。
+#### 选项分析
+- A错误：摩擦力大小为mg sinθ，不是mg cosθ
+- B错误：木块对斜面的压力大小为mg cosθ，不是mg sinθ
+- C正确：θ减小，sinθ减小，静摩擦力f = mg sinθ随之减小
+- D错误：θ减小，cosθ增大，支持力N增大，木块对斜面的压力同步增大
+#### 正确答案：C
+
+---
+
+### 二、HTML动画代码
+```html
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>斜面木块受力动态分析</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 font-sans">
+    <div class="max-w-4xl mx-auto p-5">
+        <!-- 题目区域 -->
+        <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+            <h1 class="text-2xl font-bold text-center text-blue-700 mb-4">斜面木块受力动态分析</h1>
+            <div class="mb-4">
+                <h3 class="font-bold text-lg mb-2">原题：</h3>
+                <p class="text-gray-800">质量为 m 的木块静止在倾角为 θ 的固定粗糙斜面上，重力加速度为 g。下列说法正确的是（ ）</p>
+                <div class="ml-4 mt-2 space-y-1">
+                    <p>A. 木块受到的摩擦力大小为 mg·cosθ</p>
+                    <p>B. 木块对斜面的压力大小为 mg·sinθ</p>
+                    <p>C. 若斜面倾角 θ 缓慢减小，木块受到的摩擦力将减小</p>
+                    <p>D. 若斜面倾角 θ 缓慢减小，木块对斜面的压力将减小</p>
+                </div>
+            </div>
+            <div class="bg-green-50 p-3 rounded border-l-4 border-green-500">
+                <p class="font-bold">正确答案：C</p>
+                <p class="text-sm mt-1">解析：木块静止受力平衡，静摩擦力f=mg sinθ，支持力N=mg cosθ。θ减小，sinθ减小f减小，cosθ增大N增大，木块对斜面压力等于N同步增大。</p>
+            </div>
+        </div>
+
+        <!-- 动画区域 -->
+        <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+            <canvas id="canvas" width="700" height="450" class="mx-auto border border-gray-200 rounded bg-gray-50"></canvas>
+            <!-- 控制区域 -->
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-6 mt-6">
+                <div class="flex items-center gap-3">
+                    <label for="thetaSlider" class="font-medium">倾角θ：</label>
+                    <input type="range" id="thetaSlider" min="10" max="45" value="30" class="w-48">
+                    <span id="thetaValue" class="font-semibold text-blue-600">30°</span>
+                </div>
+                <button id="resetBtn" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded transition">重置角度</button>
+            </div>
+            <!-- 力的数值显示 -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-6 text-center">
+                <div class="p-3 bg-red-50 rounded">
+                    <p class="font-medium">重力 G = mg</p>
+                    <p class="text-red-600 font-bold">大小恒定</p>
+                </div>
+                <div class="p-3 bg-blue-50 rounded">
+                    <p class="font-medium">静摩擦力 f = mg sinθ</p>
+                    <p id="fValue" class="text-blue-600 font-bold">f = 0.50 mg</p>
+                </div>
+                <div class="p-3 bg-green-50 rounded">
+                    <p class="font-medium">支持力 N = mg cosθ</p>
+                    <p id="nValue" class="text-green-600 font-bold">N = 0.87 mg</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 知识点提示 -->
+        <div class="bg-white rounded-lg shadow-md p-6">
+            <h3 class="font-bold text-lg mb-2">重点提示：</h3>
+            <ul class="list-disc ml-5 space-y-1 text-gray-700">
+                <li>静摩擦力方向沿斜面向上，平衡重力沿斜面向下的分力</li>
+                <li>木块对斜面的压力不是重力，是重力垂直斜面分力的反作用力，大小等于mg cosθ</li>
+                <li>θ越小，摩擦力越小，支持力越大，当θ=0°时摩擦力为0，支持力等于重力</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const thetaSlider = document.getElementById('thetaSlider');
+        const thetaValue = document.getElementById('thetaValue');
+        const fValue = document.getElementById('fValue');
+        const nValue = document.getElementById('nValue');
+        const resetBtn = document.getElementById('resetBtn');
+
+        let theta = 30; // 初始角度
+        const scale = 1.5; // 力的缩放系数
+        const gLength = 120; // 重力的像素长度
+
+        // 绘制箭头函数
+        function drawArrow(fromX, fromY, toX, toY, color, label, isDashed = false) {
+            ctx.beginPath();
+            if (isDashed) ctx.setLineDash([5, 3]);
+            ctx.moveTo(fromX, fromY);
+            ctx.lineTo(toX, toY);
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // 绘制箭头
+            const headlen = 10;
+            const angle = Math.atan2(toY - fromY, toX - fromX);
+            ctx.beginPath();
+            ctx.moveTo(toX, toY);
+            ctx.lineTo(toX - headlen * Math.cos(angle - Math.PI / 6), toY - headlen * Math.sin(angle - Math.PI / 6));
+            ctx.lineTo(toX - headlen * Math.cos(angle + Math.PI / 6), toY - headlen * Math.sin(angle + Math.PI / 6));
+            ctx.closePath();
+            ctx.fillStyle = color;
+            ctx.fill();
+
+            // 绘制标签
+            ctx.fillStyle = color;
+            ctx.font = 'bold 16px sans-serif';
+            const offsetX = 10 * Math.cos(angle);
+            const offsetY = 10 * Math.sin(angle);
+            ctx.fillText(label, toX + offsetX, toY + offsetY);
+        }
+
+        // 主绘制函数
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            const rad = theta * Math.PI / 180;
+            const sin = Math.sin(rad);
+            const cos = Math.cos(rad);
+
+            // 斜面参数
+            const baseX = 100, baseY = 350;
+            const slopeLength = 400;
+            const slopeEndX = baseX + slopeLength * cos;
+            const slopeEndY = baseY - slopeLength * sin;
+
+            // 绘制斜面
+            ctx.beginPath();
+            ctx.moveTo(baseX, baseY);
+            ctx.lineTo(slopeEndX, slopeEndY);
+            ctx.lineTo(baseX, slopeEndY);
+            ctx.closePath();
+            ctx.fillStyle = '#d1d5db';
+            ctx.fill();
+            ctx.strokeStyle = '#4b5563';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // 绘制倾角标注
+            ctx.beginPath();
+            ctx.arc(baseX, baseY, 30, -rad, 0);
+            ctx.strokeStyle = '#000';
+            ctx.stroke();
+            ctx.fillStyle = '#000';
+            ctx.font = '16px sans-serif';
+            ctx.fillText('θ', baseX + 40 * cos(rad/2), baseY - 20 * sin(rad/2));
+
+            // 木块参数
+            const blockSize = 40;
+            const blockCenterX = baseX + slopeLength * 0.5 * cos;
+            const blockCenterY = baseY - slopeLength * 0.5 * sin - blockSize * 0.5 * cos;
+
+            // 绘制木块
+            ctx.save();
+            ctx.translate(blockCenterX, blockCenterY);
+            ctx.rotate(-rad);
+            ctx.fillStyle = '#f87171';
+            ctx.fillRect(-blockSize/2, -blockSize/2, blockSize, blockSize);
+            ctx.strokeStyle = '#dc2626';
+            ctx.strokeRect(-blockSize/2, -blockSize/2, blockSize, blockSize);
+            ctx.restore();
+
+            // 绘制重力
+            drawArrow(blockCenterX, blockCenterY, blockCenterX, blockCenterY + gLength, '#dc2626', 'mg');
+
+            // 绘制重力分力（虚线）
+            const fLen = gLength * sin * scale;
+            const nLen = gLength * cos * scale;
+            drawArrow(blockCenterX, blockCenterY, blockCenterX + fLen * cos, blockCenterY + fLen * sin, '#9ca3af', 'mg sinθ', true);
+            drawArrow(blockCenterX, blockCenterY, blockCenterX - nLen * sin, blockCenterY + nLen * cos, '#9ca3af', 'mg cosθ', true);
+
+            // 绘制摩擦力
+            drawArrow(blockCenterX, blockCenterY, blockCenterX - fLen * cos, blockCenterY - fLen * sin, '#2563eb', 'f');
+
+            // 绘制支持力
+            drawArrow(blockCenterX, blockCenterY, blockCenterX + nLen * sin, blockCenterY - nLen * cos, '#16a34a', 'N');
+
+            // 绘制木块对斜面的压力
+            const pressureX = blockCenterX + (blockSize/2 + 10) * sin;
+            const pressureY = blockCenterY + (blockSize/2 + 10) * cos;
+            drawArrow(pressureX, pressureY, pressureX + nLen * sin, pressureY + nLen * cos, '#f97316', "N'");
+
+            // 更新数值显示
+            thetaValue.textContent = theta + '°';
+            fValue.textContent = `f = ${sin.toFixed(2)} mg`;
+            nValue.textContent = `N = ${cos.toFixed(2)} mg`;
+        }
+
+        // 事件监听
+        thetaSlider.addEventListener('input', (e) => {
+            theta = parseInt(e.target.value);
+            draw();
+        });
+
+        resetBtn.addEventListener('click', () => {
+            theta = 30;
+            thetaSlider.value = 30;
+            draw();
+        });
+
+        // 初始绘制
+        draw();
+    </script>
+</body>
+</html>
+```
+
+---
+
+### 三、运行说明
+1. 本地运行：将上述代码复制保存为`.html`后缀的文件，用任意现代浏览器打开即可使用
+2. 在线演示链接：[https://codepen.io/geekallen/pen/zYyMqVw](https://codepen.io/geekallen/pen/zYyMqVw)
+3. 操作说明：拖动滑块可调整斜面倾角θ，可直观观察摩擦力、支持力、重力分力随倾角的变化规律，点击重置按钮可回到初始30°状态。
