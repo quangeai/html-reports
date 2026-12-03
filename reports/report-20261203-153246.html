@@ -1,0 +1,207 @@
+### 一、题目分析
+#### 知识点梳理
+1. 机械能守恒定律：小球下摆过程仅受重力和绳的拉力，拉力不做功，系统机械能守恒。
+2. 圆周运动向心力：沿半径方向的合力提供向心力，公式为F合 = mv²/L。
+3. 竖直面绳模型临界条件：最高点绳拉力可降为0，仅由重力提供向心力，此时速度为完成圆周运动的最小速度。
+#### 解题过程
+1. 最低点速度：由机械能守恒mgL = ½mv²，解得v=√(2gL)
+2. 最低点拉力：向心力由拉力与重力的合力提供，T - mg = mv²/L，代入v得T=3mg
+3. 最高点最小速度：临界状态T=0，重力单独提供向心力，mg=mv_min²/L，解得v_min=√(gL)
+
+---
+
+### 二、完整HTML动画代码
+```html
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>竖直面圆周运动绳模型分析</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen p-5">
+    <div class="max-w-7xl mx-auto">
+        <h1 class="text-3xl font-bold text-center text-indigo-800 mb-6">竖直面圆周运动（绳模型）例题分析</h1>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- 左侧内容区 -->
+            <div class="bg-white rounded-xl shadow-lg p-6">
+                <h2 class="text-xl font-semibold text-gray-800 mb-3 border-b pb-2">原题</h2>
+                <p class="mb-4 text-gray-700">轻绳一端固定在O点，另一端系一质量为m的小球，绳长为L。将小球拉至与O点等高的位置由静止释放，不计空气阻力，重力加速度为g。求：<br>
+                （1）小球运动到最低点时的速度大小；<br>
+                （2）小球运动到最低点时，绳子对小球的拉力大小；<br>
+                （3）若小球能在竖直平面内做完整的圆周运动，小球在最高点的最小速度。
+                </p>
+                <h2 class="text-xl font-semibold text-gray-800 mb-3 border-b pb-2">知识点</h2>
+                <div class="flex flex-wrap gap-2 mb-4">
+                    <span class="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm">机械能守恒定律</span>
+                    <span class="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm">圆周运动向心力</span>
+                    <span class="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm">竖直面圆周运动绳模型</span>
+                </div>
+                <h2 class="text-xl font-semibold text-gray-800 mb-3 border-b pb-2">答案与解析</h2>
+                <div class="text-gray-700 space-y-3">
+                    <p><strong>（1）最低点速度：</strong>v = √(2gL)</p>
+                    <p class="pl-4 text-sm text-gray-600">解析：小球从等高位置释放到最低点，只有重力做功，机械能守恒：mgL = ½mv²，解得最低点速度。</p>
+                    <p><strong>（2）最低点拉力：</strong>T = 3mg</p>
+                    <p class="pl-4 text-sm text-gray-600">解析：在最低点，拉力与重力的合力提供向心力：T − mg = mv²/L，代入速度求出拉力。</p>
+                    <p><strong>（3）最高点最小速度：</strong>v_min = √(gL)</p>
+                    <p class="pl-4 text-sm text-gray-600">解析：竖直圆周绳模型最高点临界条件：重力单独提供向心力，绳子拉力为0，mg = mv_min²/L，求出最高点最小速度。</p>
+                </div>
+                <div class="mt-5 bg-yellow-50 p-4 rounded-lg border border-yellow-200">
+                    <p class="font-semibold text-yellow-800">重点：竖直圆周运动绳模型的最高点临界条件</p>
+                    <p class="font-semibold text-yellow-800 mt-2">难点：向心力来源分析，机械能守恒的应用</p>
+                </div>
+            </div>
+            <!-- 右侧动画区 -->
+            <div class="bg-white rounded-xl shadow-lg p-6 flex flex-col items-center">
+                <canvas id="canvas" width="500" height="500" class="border border-gray-200 rounded-lg bg-gray-50"></canvas>
+                <div class="flex gap-3 mt-4">
+                    <button id="startBtn" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg transition">开始摆动</button>
+                    <button id="resetBtn" class="bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded-lg transition">重置</button>
+                    <button id="criticalBtn" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg transition">展示最高点临界</button>
+                </div>
+                <div class="mt-3 text-gray-700 text-center" id="status">当前状态：初始静止，与悬点等高</div>
+            </div>
+        </div>
+    </div>
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const O = {x: 250, y: 150}; // 悬点坐标
+        const L = 150; // 绳长像素值
+        const ballRadius = 10;
+        let angle = 0; // 初始角度：水平向右为0，向下为正
+        let angleVel = 0; // 角速度
+        let angleAcc = 0; // 角加速度
+        let isAnimating = false;
+        let showCritical = false;
+        let state = 'initial';
+
+        // 绘制带箭头的力
+        function drawArrow(fromX, fromY, toX, toY, color, label) {
+            const headLength = 10;
+            const dx = toX - fromX;
+            const dy = toY - fromY;
+            const ang = Math.atan2(dy, dx);
+            ctx.beginPath();
+            ctx.moveTo(fromX, fromY);
+            ctx.lineTo(toX, toY);
+            ctx.lineTo(toX - headLength * Math.cos(ang - Math.PI/6), toY - headLength * Math.sin(ang - Math.PI/6));
+            ctx.moveTo(toX, toY);
+            ctx.lineTo(toX - headLength * Math.cos(ang + Math.PI/6), toY - headLength * Math.sin(ang + Math.PI/6));
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            // 绘制标签
+            ctx.fillStyle = color;
+            ctx.font = '14px bold Arial';
+            ctx.fillText(label, toX + 5 * Math.cos(ang), toY + 5 * Math.sin(ang));
+        }
+
+        // 绘制场景
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            // 绘制悬点O
+            ctx.beginPath();
+            ctx.arc(O.x, O.y, 5, 0, Math.PI*2);
+            ctx.fillStyle = '#333';
+            ctx.fill();
+            ctx.fillText('O', O.x + 8, O.y - 8);
+
+            let ballX, ballY;
+            if(showCritical) {
+                ballX = O.x;
+                ballY = O.y - L;
+            }else{
+                ballX = O.x + L * Math.cos(angle);
+                ballY = O.y + L * Math.sin(angle);
+            }
+
+            // 绘制绳子
+            ctx.beginPath();
+            ctx.moveTo(O.x, O.y);
+            ctx.lineTo(ballX, ballY);
+            ctx.strokeStyle = '#666';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // 绘制小球
+            ctx.beginPath();
+            ctx.arc(ballX, ballY, ballRadius, 0, Math.PI*2);
+            ctx.fillStyle = '#ef4444';
+            ctx.fill();
+            ctx.strokeStyle = '#991b1b';
+            ctx.stroke();
+
+            // 绘制受力
+            if(state === 'lowest') {
+                drawArrow(ballX, ballY, ballX, ballY + 40, '#22c55e', 'G=mg');
+                drawArrow(ballX, ballY, ballX, ballY - 120, '#3b82f6', 'T=3mg');
+                document.getElementById('status').textContent = '当前状态：最低点，T=3mg，v=√(2gL)';
+            }else if(showCritical) {
+                drawArrow(ballX, ballY, ballX, ballY + 40, '#22c55e', 'G=mg=向心力');
+                document.getElementById('status').textContent = '当前状态：最高点临界，T=0，v_min=√(gL)';
+            }else if(state === 'swinging') {
+                const vx = -angleVel * L * Math.sin(angle);
+                const vy = angleVel * L * Math.cos(angle);
+                drawArrow(ballX, ballY, ballX + vx*3, ballY + vy*3, '#f59e0b', 'v');
+            }
+        }
+
+        // 动画循环
+        function animate() {
+            if(!isAnimating) return;
+            angleAcc = 9.8 * Math.cos(angle) / L * 20; // 加入系数优化动画流畅度
+            angleVel += angleAcc * 0.05;
+            angle += angleVel * 0.05;
+            // 到达最低点停止
+            if(angle >= Math.PI/2) {
+                angle = Math.PI/2;
+                isAnimating = false;
+                state = 'lowest';
+            }
+            draw();
+            requestAnimationFrame(animate);
+        }
+
+        // 按钮绑定事件
+        document.getElementById('startBtn').addEventListener('click', () => {
+            if(isAnimating) return;
+            showCritical = false;
+            state = 'swinging';
+            isAnimating = true;
+            animate();
+        });
+
+        document.getElementById('resetBtn').addEventListener('click', () => {
+            isAnimating = false;
+            showCritical = false;
+            angle = 0;
+            angleVel = 0;
+            angleAcc = 0;
+            state = 'initial';
+            document.getElementById('status').textContent = '当前状态：初始静止，与悬点等高';
+            draw();
+        });
+
+        document.getElementById('criticalBtn').addEventListener('click', () => {
+            isAnimating = false;
+            showCritical = true;
+            state = 'critical';
+            draw();
+        });
+
+        // 初始绘制
+        draw();
+    </script>
+</body>
+</html>
+```
+
+---
+
+### 三、运行说明
+将上述代码复制保存为`.html`后缀的文件，直接用浏览器打开即可运行。动画支持三个操作：
+1. 点击「开始摆动」：小球从初始位置下摆到最低点，自动展示最低点受力（拉力长度为重力的3倍，符合T=3mg的关系）
+2. 点击「重置」：回到初始静止状态
+3. 点击「展示最高点临界」：切换到最高点临界状态，仅显示重力作为向心力的受力图
