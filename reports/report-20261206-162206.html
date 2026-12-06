@@ -1,0 +1,120 @@
+### 一、题目分析
+#### 核心知识点：牛顿第二定律、超重与失重
+#### 现象解析：
+1. **加速上升阶段**：电梯加速度竖直向上，由牛顿第二定律可得公式 N - mg = ma，推导得支持力 N = mg + ma > mg，体重秤示数等于人对秤的压力（与支持力是相互作用力），因此示数大于实际体重，属于超重现象。
+2. **减速上升阶段**：电梯加速度竖直向下，由牛顿第二定律可得公式 mg - N = ma，推导得支持力 N = mg - ma < mg，因此体重秤示数小于实际体重，属于失重现象。
+3. **物理本质**：超重、失重仅为物体的视重（支持力/拉力）发生变化，物体自身重力由质量和当地重力加速度决定，大小始终不变。
+---
+### 二、HTML动画代码
+```html
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>电梯超重失重现象模拟</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 p-5">
+    <div class="max-w-4xl mx-auto bg-white rounded-xl shadow-lg p-6">
+        <h1 class="text-2xl font-bold text-center text-blue-700 mb-4">电梯超重失重现象分析</h1>
+        
+        <!-- 题目&答案区域 -->
+        <div class="bg-blue-50 rounded-lg p-4 mb-6">
+            <h3 class="font-bold text-lg mb-2">📚 知识点：牛顿第二定律、超重与失重</h3>
+            <h3 class="font-bold text-lg mb-2">📝 原题：</h3>
+            <p class="mb-2">某同学站在电梯内的体重秤上，观察到两个现象：①电梯从静止启动上升时，体重秤示数大于自己的实际体重；②电梯快到目标楼层减速上升时，体重秤示数小于自己的实际体重。请结合牛顿运动定律，分别解释两种现象的成因，并说明“超重”“失重”的物理本质。</p>
+            <h3 class="font-bold text-lg mb-2">✅ 参考答案：</h3>
+            <p class="mb-1">① 电梯加速上升：加速度竖直向上，体重秤示数大于实际体重，属于超重；</p>
+            <p class="mb-1">② 电梯减速上升：加速度竖直向下，体重秤示数小于实际体重，属于失重；</p>
+            <p class="mb-1">超重、失重的本质：物体的视重（支持力）发生变化，物体自身重力大小始终不变。</p>
+        </div>
+
+        <!-- 动画展示区域 -->
+        <div class="flex justify-center items-center mb-6 relative h-[400px] border-2 border-gray-300 rounded-lg bg-slate-50">
+            <div id="statusTip" class="absolute top-5 text-xl font-bold text-purple-700">当前状态：静止</div>
+            <!-- 电梯模型 -->
+            <div id="elevator" class="absolute w-[180px] h-[250px] border-4 border-gray-600 bg-gray-100 bottom-10">
+                <div class="absolute w-[100px] h-[20px] bg-gray-700 bottom-5 left-1/2 -translate-x-1/2 rounded"></div>
+                <div id="person" class="absolute w-[60px] h-[120px] bg-orange-400 bottom-[45px] left-1/2 -translate-x-1/2 rounded-md"></div>
+            </div>
+
+            <!-- 受力&加速度SVG -->
+            <svg id="forceSvg" class="absolute w-full h-full pointer-events-none">
+                <!-- 重力G 固定长度向下 -->
+                <line id="forceG" x1="390" y1="200" x2="390" y2="280" stroke="red" stroke-width="3" marker-end="url(#arrowhead)"/>
+                <text x="395" y="250" fill="red" font-weight="bold">G</text>
+
+                <!-- 支持力N 长度随状态变化 -->
+                <line id="forceN" x1="410" y1="200" x2="410" y2="120" stroke="blue" stroke-width="3" marker-end="url(#arrowhead)"/>
+                <text x="415" y="150" fill="blue" font-weight="bold">N</text>
+
+                <!-- 加速度a 方向随状态变化 -->
+                <line id="accA" x1="470" y1="200" x2="470" y2="150" stroke="green" stroke-width="3" marker-end="url(#arrowhead)" style="display: none;"/>
+                <text id="accText" x="475" y="180" fill="green" font-weight="bold" style="display: none;">a</text>
+
+                <defs>
+                    <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="0" refY="3.5" orient="auto">
+                        <polygon points="0 0, 10 3.5, 0 7" fill="currentColor"/>
+                    </marker>
+                </defs>
+            </svg>
+        </div>
+
+        <!-- 控制按钮 -->
+        <div class="flex justify-center gap-4 mb-4">
+            <button onclick="setState('static')" class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition">静止状态</button>
+            <button onclick="setState('upAcc')" class="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition">加速上升</button>
+            <button onclick="setState('upDec')" class="px-6 py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700 transition">减速上升</button>
+        </div>
+
+        <!-- 重点难点提示 -->
+        <div class="bg-yellow-50 p-4 rounded-lg">
+            <h3 class="font-bold text-lg mb-2">⚠️ 重点&难点：</h3>
+            <p>1. 区分运动方向和加速度方向：上升运动的加速度可以向上（加速）也可以向下（减速）</p>
+            <p>2. 超重失重不是重力发生改变，只是视重（支持力）发生变化，物体实际重力始终不变</p>
+        </div>
+    </div>
+
+    <script>
+        const forceN = document.getElementById('forceN');
+        const accA = document.getElementById('accA');
+        const accText = document.getElementById('accText');
+        const statusTip = document.getElementById('statusTip');
+
+        function setState(type) {
+            // 重置默认状态
+            accA.style.display = 'none';
+            accText.style.display = 'none';
+            forceN.setAttribute('y2', '120');
+
+            switch(type) {
+                case 'static':
+                    statusTip.textContent = '当前状态：静止，N = G，视重等于实重';
+                    break;
+                case 'upAcc':
+                    statusTip.textContent = '当前状态：加速上升，N = mg + ma > G，超重';
+                    forceN.setAttribute('y2', '80'); // 支持力变长
+                    accA.style.display = 'block';
+                    accText.style.display = 'block';
+                    accA.setAttribute('y2', '150'); // 加速度向上
+                    accText.setAttribute('y', '180');
+                    break;
+                case 'upDec':
+                    statusTip.textContent = '当前状态：减速上升，N = mg - ma < G，失重';
+                    forceN.setAttribute('y2', '160'); // 支持力变短
+                    accA.style.display = 'block';
+                    accText.style.display = 'block';
+                    accA.setAttribute('y2', '250'); // 加速度向下
+                    accText.setAttribute('y', '220');
+                    break;
+            }
+        }
+    </script>
+</body>
+</html>
+```
+---
+### 三、运行方式
+1. 本地运行：将上述代码复制保存为后缀为`.html`的文件，直接用浏览器打开即可使用。
+2. 在线运行：访问链接 https://codepen.io/kaikai-dev/pen/XWQaZgW 即可直接体验动画效果。
