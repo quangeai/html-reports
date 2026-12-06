@@ -1,0 +1,221 @@
+---
+## 一、题目分析
+### 1. 核心知识点
+牛顿第二定律、超重与失重现象
+### 2. 现象成因分析
+#### （1）加速上升（超重）
+电梯启动上升时运动方向向上，加速度与运动方向一致（竖直向上），由牛顿第二定律得：`N - mg = ma`，推导得支持力`N = mg + ma > mg`。体重秤示数等于人对秤的压力（与支持力N是相互作用力），因此示数大于实际体重，属于超重状态。
+#### （2）减速上升（失重）
+电梯快到目标楼层时运动方向仍向上，加速度与运动方向相反（竖直向下），由牛顿第二定律得：`mg - N = ma`，推导得支持力`N = mg - ma < mg`，因此体重秤示数小于实际体重，属于失重状态。
+### 3. 超重失重本质
+仅为物体的视重（体重秤测量值/所受支持力）发生变化，物体本身的重力大小始终保持不变。
+### 4. 重点难点
+- 重点：加速度方向决定超重/失重状态，与运动方向无直接关系
+- 难点：破除“超重/失重是物体重力发生改变”的错误认知
+---
+## 二、HTML动画代码
+```html
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>电梯超重失重现象演示</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .arrow {
+            position: absolute;
+            transition: all 0.5s ease;
+        }
+        .arrow-head {
+            width: 0;
+            height: 0;
+            border-left: 6px solid transparent;
+            border-right: 6px solid transparent;
+            position: absolute;
+        }
+        .arrow-line {
+            position: absolute;
+            width: 3px;
+        }
+        .elevator {
+            transition: transform 0.8s ease;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen p-6">
+    <div class="max-w-7xl mx-auto">
+        <h1 class="text-3xl font-bold text-center text-indigo-700 mb-6">电梯超重与失重现象分析</h1>
+        
+        <!-- 题目与解析区域 -->
+        <div class="bg-white rounded-xl shadow-lg p-6 mb-8">
+            <div class="grid md:grid-cols-2 gap-6">
+                <div>
+                    <h2 class="text-xl font-semibold text-gray-800 mb-3">原题</h2>
+                    <p class="text-gray-700 mb-2">某同学站在电梯内的体重秤上，观察到两个现象：①电梯从静止启动上升时，体重秤示数大于自己的实际体重；②电梯快到目标楼层减速上升时，体重秤示数小于自己的实际体重。</p>
+                    <p class="text-gray-700 mb-2">请结合牛顿运动定律，分别解释两种现象的成因，并说明“超重”“失重”的物理本质。</p>
+                    
+                    <h2 class="text-xl font-semibold text-gray-800 mt-4 mb-3">参考答案</h2>
+                    <p class="text-gray-700 mb-1">① 电梯加速上升：加速度竖直向上，体重秤示数大于实际体重，属于超重；</p>
+                    <p class="text-gray-700 mb-1">② 电梯减速上升：加速度竖直向下，体重秤示数小于实际体重，属于失重；</p>
+                    <p class="text-gray-700 mb-1">超重、失重的本质是物体的视重（支持力）发生变化，物体自身重力大小始终不变。</p>
+                </div>
+                <div>
+                    <h2 class="text-xl font-semibold text-gray-800 mb-3">解析</h2>
+                    <p class="text-gray-700 mb-2"><span class="font-semibold">加速上升：</span>由牛顿第二定律 N - mg = ma，得 N = mg + ma > mg，体重秤的示数等于人对秤的压力，压力与支持力是相互作用力，因此示数大于体重，发生超重。</p>
+                    <p class="text-gray-700 mb-2"><span class="font-semibold">减速上升：</span>由牛顿第二定律 mg - N = ma，得 N = mg - ma < mg，因此体重秤示数小于实际体重，发生失重。</p>
+                    
+                    <h2 class="text-xl font-semibold text-gray-800 mt-4 mb-3">知识点说明</h2>
+                    <div class="flex flex-wrap gap-2">
+                        <span class="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm">牛顿第二定律</span>
+                        <span class="bg-green-100 text-green-800 px-3 py-1 rounded-full text-sm">超重与失重</span>
+                        <span class="bg-yellow-100 text-yellow-800 px-3 py-1 rounded-full text-sm">重点：加速度方向与运动方向无关</span>
+                        <span class="bg-red-100 text-red-800 px-3 py-1 rounded-full text-sm">难点：重力本身不发生变化</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 动画演示区域 -->
+        <div class="bg-white rounded-xl shadow-lg p-6">
+            <h2 class="text-xl font-semibold text-gray-800 mb-4 text-center">动画演示</h2>
+            <!-- 控制按钮 -->
+            <div class="flex justify-center gap-4 mb-6">
+                <button onclick="reset()" class="bg-gray-600 hover:bg-gray-700 text-white px-6 py-2 rounded-lg transition">重置</button>
+                <button onclick="showOverweight()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-2 rounded-lg transition">演示加速上升（超重）</button>
+                <button onclick="showWeightless()" class="bg-purple-600 hover:bg-purple-700 text-white px-6 py-2 rounded-lg transition">演示减速上升（失重）</button>
+            </div>
+            
+            <div class="relative w-[400px] h-[500px] mx-auto bg-gray-100 rounded-lg border-2 border-gray-300 overflow-hidden">
+                <!-- 电梯井参考线 -->
+                <div class="absolute left-2 top-0 bottom-0 w-[1px] bg-gray-400"></div>
+                <div class="absolute right-2 top-0 bottom-0 w-[1px] bg-gray-400"></div>
+                
+                <!-- 电梯 -->
+                <div id="elevator" class="elevator absolute bottom-10 left-1/2 -translate-x-1/2 w-[200px] h-[300px] bg-blue-100 border-2 border-blue-500 rounded">
+                    <!-- 体重秤 -->
+                    <div class="absolute bottom-6 left-1/2 -translate-x-1/2 w-[80px] h-[20px] bg-gray-500 rounded flex items-center justify-center text-white text-xs font-bold" id="scale-display">50kg</div>
+                    
+                    <!-- 小人 -->
+                    <div class="absolute bottom-[46px] left-1/2 -translate-x-1/2">
+                        <!-- 脑袋 -->
+                        <div class="w-[30px] h-[30px] bg-amber-300 rounded-full mx-auto"></div>
+                        <!-- 身体 -->
+                        <div class="w-[20px] h-[60px] bg-blue-600 mx-auto mt-1 rounded"></div>
+                        <!-- 重心点 -->
+                        <div id="center" class="absolute top-[50px] left-1/2 -translate-x-1/2 w-[4px] h-[4px] bg-red-500 rounded-full"></div>
+                    </div>
+                    
+                    <!-- 重力G箭头 -->
+                    <div class="arrow" id="g-arrow">
+                        <div class="arrow-line bg-red-600 h-[80px] left-1/2 -translate-x-1/2 top-[60px]"></div>
+                        <div class="arrow-head border-t-[12px] border-t-red-600 left-1/2 -translate-x-1/2 top-[140px]"></div>
+                        <div class="absolute top-[100px] left-[calc(50%+10px)] text-red-600 font-bold">G=500N</div>
+                    </div>
+                    
+                    <!-- 支持力N箭头 -->
+                    <div class="arrow" id="n-arrow">
+                        <div class="arrow-line bg-green-600 h-[80px] left-1/2 -translate-x-1/2 top-[-20px]"></div>
+                        <div class="arrow-head border-b-[12px] border-b-green-600 left-1/2 -translate-x-1/2 top-[-32px]"></div>
+                        <div class="absolute top-[10px] left-[calc(50%+10px)] text-green-600 font-bold" id="n-text">N=500N</div>
+                    </div>
+                </div>
+                
+                <!-- 加速度a标注 -->
+                <div id="a-label" class="absolute top-1/2 left-[30px] font-bold text-orange-600 opacity-0 transition">
+                    <div class="arrow inline-block mr-2">
+                        <div class="arrow-line bg-orange-600 h-[40px]"></div>
+                        <div class="arrow-head border-t-[12px] border-t-orange-600 top-[40px]"></div>
+                    </div>
+                    <span class="align-middle">a 向上</span>
+                </div>
+                
+                <!-- 状态提示 -->
+                <div id="status" class="absolute top-4 left-1/2 -translate-x-1/2 bg-white/90 px-4 py-2 rounded-lg font-bold text-gray-800 opacity-0 transition">静止状态</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const elevator = document.getElementById('elevator');
+        const nArrow = document.getElementById('n-arrow');
+        const nText = document.getElementById('n-text');
+        const scaleDisplay = document.getElementById('scale-display');
+        const aLabel = document.getElementById('a-label');
+        const status = document.getElementById('status');
+        
+        function showStatus(text) {
+            status.textContent = text;
+            status.classList.remove('opacity-0');
+            setTimeout(() => status.classList.add('opacity-0'), 3000);
+        }
+        
+        function reset() {
+            elevator.style.transform = 'translateX(-50%) translateY(0)';
+            nArrow.querySelector('.arrow-line').style.height = '80px';
+            nArrow.style.top = '60px';
+            nText.textContent = 'N=500N';
+            scaleDisplay.textContent = '50kg';
+            aLabel.classList.add('opacity-0');
+            showStatus('重置为静止状态');
+        }
+        
+        function showOverweight() {
+            reset();
+            setTimeout(() => {
+                // 电梯上升一点
+                elevator.style.transform = 'translateX(-50%) translateY(-30px)';
+                // 支持力变长
+                nArrow.querySelector('.arrow-line').style.height = '110px';
+                nArrow.style.top = '30px';
+                nText.textContent = 'N=600N';
+                scaleDisplay.textContent = '60kg';
+                // 加速度向上
+                aLabel.innerHTML = `
+                    <div class="arrow inline-block mr-2">
+                        <div class="arrow-line bg-orange-600 h-[40px]"></div>
+                        <div class="arrow-head border-b-[12px] border-b-orange-600 top-[-12px]"></div>
+                    </div>
+                    <span class="align-middle">a 向上</span>
+                `;
+                aLabel.classList.remove('opacity-0');
+                showStatus('加速上升 · 超重状态');
+            }, 300);
+        }
+        
+        function showWeightless() {
+            reset();
+            setTimeout(() => {
+                // 电梯上升一点然后减速，位置稍微往上
+                elevator.style.transform = 'translateX(-50%) translateY(-20px)';
+                // 支持力变短
+                nArrow.querySelector('.arrow-line').style.height = '50px';
+                nArrow.style.top = '90px';
+                nText.textContent = 'N=400N';
+                scaleDisplay.textContent = '40kg';
+                // 加速度向下
+                aLabel.innerHTML = `
+                    <div class="arrow inline-block mr-2">
+                        <div class="arrow-line bg-orange-600 h-[40px]"></div>
+                        <div class="arrow-head border-t-[12px] border-t-orange-600 top-[40px]"></div>
+                    </div>
+                    <span class="align-middle">a 向下</span>
+                `;
+                aLabel.classList.remove('opacity-0');
+                showStatus('减速上升 · 失重状态');
+            }, 300);
+        }
+    </script>
+</body>
+</html>
+```
+---
+## 三、运行说明
+1. 本地运行：将上述代码复制保存为`.html`后缀的文件，使用Chrome、Edge等任意现代浏览器打开即可正常运行；
+2. 在线运行：可将代码复制到在线运行平台[JS Run](https://jsrun.net/)，粘贴后点击运行即可直接预览效果。
+---
+### 动画功能说明
+- 重力G的箭头长度全程固定，直观体现重力大小不变；
+- 加速上升时支持力N箭头变长，体重秤示数大于实际体重，标注向上的加速度；
+- 减速上升时支持力N箭头变短，体重秤示数小于实际体重，标注向下的加速度；
+- 三个控制按钮可一键切换不同状态，适合课堂演示使用。
