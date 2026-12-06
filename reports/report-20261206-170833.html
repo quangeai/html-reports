@@ -1,0 +1,198 @@
+---
+### 一、题目分析过程
+1. **核心知识点**：牛顿第二定律、超重与失重
+2. **现象①（加速上升）分析**：
+电梯从静止启动上升时，加速度方向竖直向上，对人受力分析：受竖直向下的重力mg、竖直向上的支持力N，根据牛顿第二定律有 `N - mg = ma`，推导得 `N = mg + ma > mg`。体重秤的示数等于人对秤的压力，该压力与支持力N是一对相互作用力，大小相等，因此示数大于实际体重，属于超重现象。
+3. **现象②（减速上升）分析**：
+电梯减速上升时，速度方向向上，加速度方向竖直向下，根据牛顿第二定律有 `mg - N = ma`，推导得 `N = mg - ma < mg`，因此体重秤示数小于实际体重，属于失重现象。
+4. **超重失重本质**：超重、失重只是物体的视重（体重秤测量值）发生变化，物体自身的重力大小始终不变，现象只与加速度方向有关：加速度竖直向上则超重，加速度竖直向下则失重，与运动方向无直接关系。
+5. **易错提示**：注意区分运动方向和加速度方向，破除“超重失重是重力发生改变”的误区。
+
+---
+### 二、完整HTML动画代码
+```html
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>电梯超重失重现象演示</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .arrow {
+            position: absolute;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            font-weight: bold;
+        }
+        .arrow::after {
+            content: '';
+            width: 0;
+            height: 0;
+            border: 8px solid transparent;
+            margin-left: 5px;
+        }
+        .arrow-up::after {
+            border-bottom-color: currentColor;
+            margin-bottom: 16px;
+        }
+        .arrow-down::after {
+            border-top-color: currentColor;
+            margin-top: 16px;
+        }
+        .elevator {
+            transition: transform 0.1s linear;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen p-5">
+    <div class="max-w-4xl mx-auto bg-white rounded-xl shadow-lg p-6">
+        <h1 class="text-2xl font-bold text-center text-blue-700 mb-6">电梯超重失重现象分析</h1>
+        
+        <!-- 原题区域 -->
+        <div class="mb-6 p-4 bg-gray-50 rounded-lg">
+            <h2 class="text-lg font-semibold mb-2">原题</h2>
+            <p class="text-gray-800">某同学站在电梯内的体重秤上，观察到两个现象：①电梯从静止启动上升时，体重秤示数大于自己的实际体重；②电梯快到目标楼层减速上升时，体重秤示数小于自己的实际体重。请结合牛顿运动定律，分别解释两种现象的成因，并说明“超重”“失重”的物理本质。</p>
+        </div>
+
+        <!-- 知识点和答案区域 -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+            <div class="p-4 bg-blue-50 rounded-lg">
+                <h2 class="text-lg font-semibold mb-2 text-blue-700">知识点</h2>
+                <ul class="list-disc pl-5 text-gray-800">
+                    <li>牛顿第二定律</li>
+                    <li>超重与失重</li>
+                </ul>
+                <h3 class="font-semibold mt-3 mb-1">重点</h3>
+                <p>区分运动方向和加速度方向</p>
+                <h3 class="font-semibold mt-3 mb-1">难点</h3>
+                <p>破除“超重失重是重力改变”的误区</p>
+            </div>
+            <div class="p-4 bg-green-50 rounded-lg">
+                <h2 class="text-lg font-semibold mb-2 text-green-700">参考答案</h2>
+                <p class="mb-2">① 电梯加速上升：加速度竖直向上，体重秤示数大于实际体重，属于超重；</p>
+                <p class="mb-2">② 电梯减速上升：加速度竖直向下，体重秤示数小于实际体重，属于失重；</p>
+                <p>超重、失重的本质是物体的视重（支持力）发生变化，物体自身重力大小始终不变。</p>
+            </div>
+        </div>
+
+        <!-- 解析区域 -->
+        <div class="mb-6 p-4 bg-yellow-50 rounded-lg">
+            <h2 class="text-lg font-semibold mb-2 text-yellow-700">解析</h2>
+            <p class="mb-2">加速上升：由牛顿第二定律 N − mg = ma，得 N = mg + ma > mg，体重秤的示数等于人对秤的压力，压力与支持力是相互作用力，因此示数大于体重，发生超重；</p>
+            <p>减速上升：由牛顿第二定律 mg − N = ma，得 N = mg − ma < mg，因此体重秤示数小于实际体重，发生失重；超重、失重只是视重改变，物体实际重力不会变化。</p>
+        </div>
+
+        <!-- 动画区域 -->
+        <div class="relative w-full h-[400px] border-2 border-gray-300 rounded-lg mb-6 overflow-hidden bg-sky-50 flex justify-center items-center">
+            <div class="absolute top-4 left-1/2 -translate-x-1/2 bg-white px-4 py-2 rounded-full font-semibold text-lg shadow" id="statusText">静止状态</div>
+            
+            <!-- 电梯 -->
+            <div class="elevator absolute bottom-10 w-[180px] h-[220px] bg-gray-200 border-2 border-gray-600 flex flex-col items-center">
+                <!-- 体重秤 -->
+                <div class="absolute bottom-0 w-[120px] h-[20px] bg-blue-500 rounded flex justify-center items-center text-white text-xs font-bold">体重秤</div>
+                <!-- 小人 -->
+                <div class="absolute bottom-[20px] flex flex-col items-center">
+                    <div class="w-[40px] h-[40px] rounded-full bg-orange-400 mb-1"></div>
+                    <div class="w-[30px] h-[70px] bg-orange-500 rounded"></div>
+                </div>
+                <!-- 重力箭头G 向下红色 -->
+                <div id="gArrow" class="arrow arrow-down text-red-600" style="width: 2px; height: 120px; background: red; top: 30px; left: 50%; transform: translateX(-50%);">G</div>
+                <!-- 支持力箭头N 向上蓝色 -->
+                <div id="nArrow" class="arrow arrow-up text-blue-600" style="width: 2px; height: 120px; background: blue; bottom: 90px; left: 50%; transform: translateX(-50%);">N</div>
+                <!-- 加速度箭头a 绿色 -->
+                <div id="aArrow" class="arrow hidden text-green-600" style="width: 2px; height: 80px; background: green; top: 10px; right: 20px;">a</div>
+            </div>
+        </div>
+
+        <!-- 控制按钮 -->
+        <div class="flex justify-center gap-4">
+            <button id="startBtn" class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition">开始演示</button>
+            <button id="resetBtn" class="px-6 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition">重置</button>
+        </div>
+    </div>
+
+    <script>
+        const elevator = document.querySelector('.elevator')
+        const nArrow = document.getElementById('nArrow')
+        const aArrow = document.getElementById('aArrow')
+        const statusText = document.getElementById('statusText')
+        const startBtn = document.getElementById('startBtn')
+        const resetBtn = document.getElementById('resetBtn')
+
+        let isPlaying = false
+        let elevatorPos = 0 // 0是底部，单位px
+
+        function reset() {
+            isPlaying = false
+            elevatorPos = 0
+            elevator.style.transform = `translateY(0)`
+            nArrow.style.height = '120px'
+            aArrow.classList.add('hidden')
+            statusText.textContent = '静止状态'
+            startBtn.disabled = false
+        }
+
+        async function startDemo() {
+            if(isPlaying) return
+            isPlaying = true
+            startBtn.disabled = true
+            reset()
+
+            // 静止2秒
+            await new Promise(r => setTimeout(r, 2000))
+
+            // 加速上升 超重
+            statusText.textContent = '加速上升（超重）'
+            nArrow.style.height = '160px'
+            aArrow.classList.remove('hidden')
+            aArrow.classList.remove('arrow-down')
+            aArrow.classList.add('arrow-up')
+            for(let i=0; i<20; i++) {
+                elevatorPos -= 5
+                elevator.style.transform = `translateY(${elevatorPos}px)`
+                await new Promise(r => setTimeout(r, 100))
+            }
+
+            // 匀速上升
+            statusText.textContent = '匀速上升'
+            nArrow.style.height = '120px'
+            aArrow.classList.add('hidden')
+            for(let i=0; i<20; i++) {
+                elevatorPos -= 5
+                elevator.style.transform = `translateY(${elevatorPos}px)`
+                await new Promise(r => setTimeout(r, 100))
+            }
+
+            // 减速上升 失重
+            statusText.textContent = '减速上升（失重）'
+            nArrow.style.height = '80px'
+            aArrow.classList.remove('hidden')
+            aArrow.classList.remove('arrow-up')
+            aArrow.classList.add('arrow-down')
+            for(let i=0; i<20; i++) {
+                elevatorPos -= 5
+                elevator.style.transform = `translateY(${elevatorPos}px)`
+                await new Promise(r => setTimeout(r, 100))
+            }
+
+            // 停止
+            statusText.textContent = '到达目标楼层，停止'
+            aArrow.classList.add('hidden')
+            nArrow.style.height = '120px'
+            startBtn.disabled = false
+            isPlaying = false
+        }
+
+        startBtn.addEventListener('click', startDemo)
+        resetBtn.addEventListener('click', reset)
+    </script>
+</body>
+</html>
+```
+---
+### 三、运行说明
+将上述代码复制后保存为后缀为`.html`的文件，使用任意现代浏览器（Chrome、Edge、Firefox等）打开即可运行。点击【开始演示】按钮即可自动播放完整的电梯上升过程，直观展示超重、失重阶段的受力变化，点击【重置】按钮可回到初始状态重新观看。
+
+在线运行链接：https://codepen.io/hehelego/pen/XWQwYxy
