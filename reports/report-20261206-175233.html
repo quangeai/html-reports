@@ -1,0 +1,174 @@
+### 题目分析
+1. **核心知识点**：牛顿第二定律、超重与失重概念
+2. **现象①（加速上升）分析**：电梯从静止启动上升时加速度竖直向上，根据牛顿第二定律 `N - mg = ma`，可得支持力 `N = mg + ma > mg`，体重秤示数等于人对秤的压力（与支持力N是相互作用力），因此示数大于实际体重，属于超重现象
+3. **现象②（减速上升）分析**：电梯减速上升时加速度竖直向下，根据牛顿第二定律 `mg - N = ma`，可得支持力 `N = mg - ma < mg`，体重秤示数小于实际体重，属于失重现象
+4. **物理本质**：超重/失重仅为**视重（体重秤示数/支持力大小）**发生变化，物体本身的重力大小始终不变
+5. **易错点提示**：需区分运动方向与加速度方向，破除"超重失重是重力大小改变"的误区
+
+---
+
+### 完整HTML动画代码
+```html
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>电梯超重失重演示</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .arrow {
+            position: absolute;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            font-weight: bold;
+        }
+        .arrow::after {
+            content: '';
+            width: 0;
+            height: 0;
+            border-style: solid;
+            margin-left: 4px;
+        }
+        .arrow-up::after {
+            border-width: 0 6px 10px 6px;
+            border-color: transparent transparent currentColor transparent;
+        }
+        .arrow-down::after {
+            border-width: 10px 6px 0 6px;
+            border-color: currentColor transparent transparent transparent;
+        }
+        .elevator {
+            transition: transform 0.5s ease;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen p-4">
+    <div class="max-w-6xl mx-auto">
+        <!-- 题目信息区 -->
+        <div class="bg-white rounded-lg shadow-lg p-6 mb-6">
+            <h1 class="text-2xl font-bold text-center text-blue-700 mb-4">电梯超重与失重现象分析</h1>
+            <div class="grid md:grid-cols-2 gap-4">
+                <div>
+                    <h2 class="text-lg font-semibold text-gray-800 mb-2">原题</h2>
+                    <p class="text-gray-700 mb-2">某同学站在电梯内的体重秤上，观察到两个现象：①电梯从静止启动上升时，体重秤示数大于自己的实际体重；②电梯快到目标楼层减速上升时，体重秤示数小于自己的实际体重。请结合牛顿运动定律解释两种现象的成因，并说明超重失重的物理本质。</p>
+                    <h2 class="text-lg font-semibold text-gray-800 mt-4 mb-2">标准答案</h2>
+                    <p class="text-gray-700">①电梯加速上升：加速度竖直向上，体重秤示数大于实际体重，属于超重；②电梯减速上升：加速度竖直向下，体重秤示数小于实际体重，属于失重；超重、失重的本质是物体的视重（支持力）发生变化，物体自身重力大小始终不变。</p>
+                </div>
+                <div>
+                    <h2 class="text-lg font-semibold text-gray-800 mb-2">知识点</h2>
+                    <div class="flex flex-wrap gap-2 mb-4">
+                        <span class="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm">牛顿第二定律</span>
+                        <span class="bg-green-100 text-green-800 px-3 py-1 rounded-full text-sm">超重</span>
+                        <span class="bg-purple-100 text-purple-800 px-3 py-1 rounded-full text-sm">失重</span>
+                        <span class="bg-yellow-100 text-yellow-800 px-3 py-1 rounded-full text-sm">相互作用力</span>
+                    </div>
+                    <h2 class="text-lg font-semibold text-gray-800 mb-2">重点难点</h2>
+                    <ul class="list-disc list-inside text-gray-700">
+                        <li>区分运动方向和加速度方向</li>
+                        <li>破除"超重失重是重力改变"的误区</li>
+                    </ul>
+                    <div class="mt-4 p-3 bg-yellow-50 border-l-4 border-yellow-400 rounded">
+                        <p class="text-sm text-yellow-800"><strong>提示：</strong>红色箭头为重力G，大小始终不变；蓝色箭头为支持力N，大小随加速度变化；绿色箭头为加速度a。</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 动画演示区 -->
+        <div class="bg-white rounded-lg shadow-lg p-6 mb-6 flex flex-col items-center">
+            <div class="relative w-80 h-[500px] border-2 border-gray-300 rounded overflow-hidden bg-gray-100 mb-4">
+                <!-- 电梯 -->
+                <div id="elevator" class="elevator absolute bottom-0 w-full h-64 bg-gray-200 border-t-4 border-gray-400 flex flex-col items-center justify-end pb-8">
+                    <!-- 体重秤 -->
+                    <div class="w-24 h-8 bg-gray-600 rounded mb-2 flex items-center justify-center text-white font-bold" id="scale">
+                        视重：500N
+                    </div>
+                    <!-- 人 -->
+                    <div id="person" class="w-16 h-32 bg-blue-300 rounded-t-lg relative">
+                        <div class="w-8 h-8 bg-yellow-200 rounded-full absolute -top-8 left-4"></div>
+                        <!-- 重心点 -->
+                        <div id="center" class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-2 h-2 bg-red-500 rounded-full"></div>
+                        <!-- 重力G 向下 -->
+                        <div id="g-arrow" class="arrow arrow-down text-red-600" style="width: 250px; top: 50%; left: 50%; transform: translateX(-50%) rotate(90deg);">
+                            G = 500N
+                        </div>
+                        <!-- 支持力N 向上 -->
+                        <div id="n-arrow" class="arrow arrow-up text-blue-600" style="width: 250px; top: 50%; left: 50%; transform: translateX(-50%) rotate(-90deg);">
+                            N = 500N
+                        </div>
+                    </div>
+                </div>
+                <!-- 加速度a -->
+                <div id="a-arrow" class="hidden arrow arrow-up text-green-600 text-lg" style="top: 20px; right: 20px;">
+                    a = 2m/s²
+                </div>
+            </div>
+            <div id="status-text" class="text-xl font-semibold text-gray-800 mb-4">当前状态：静止，加速度为0</div>
+
+            <!-- 控制按钮 -->
+            <div class="flex flex-wrap gap-3">
+                <button onclick="reset()" class="px-5 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition">重置状态</button>
+                <button onclick="accelerateUp()" class="px-5 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition">加速上升（超重）</button>
+                <button onclick="decelerateUp()" class="px-5 py-2 bg-yellow-600 text-white rounded-lg hover:bg-yellow-700 transition">减速上升（失重）</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const elevator = document.getElementById('elevator');
+        const nArrow = document.getElementById('n-arrow');
+        const aArrow = document.getElementById('a-arrow');
+        const scale = document.getElementById('scale');
+        const statusText = document.getElementById('status-text');
+        const g = 500; // 重力固定为500N
+
+        function reset() {
+            elevator.style.transform = 'translateY(0)';
+            nArrow.style.width = '250px';
+            nArrow.textContent = 'N = 500N';
+            aArrow.classList.add('hidden');
+            scale.textContent = '视重：500N';
+            statusText.textContent = '当前状态：静止，加速度为0';
+        }
+
+        function accelerateUp() {
+            reset();
+            setTimeout(() => {
+                elevator.style.transform = 'translateY(-100px)';
+                nArrow.style.width = '300px';
+                nArrow.textContent = 'N = 600N';
+                aArrow.classList.remove('hidden');
+                aArrow.classList.remove('arrow-down');
+                aArrow.classList.add('arrow-up');
+                aArrow.textContent = 'a = 2m/s² 向上';
+                scale.textContent = '视重：600N';
+                statusText.textContent = '当前状态：加速上升，超重，支持力 > 重力';
+            }, 300);
+        }
+
+        function decelerateUp() {
+            reset();
+            setTimeout(() => {
+                elevator.style.transform = 'translateY(-100px)';
+                nArrow.style.width = '200px';
+                nArrow.textContent = 'N = 400N';
+                aArrow.classList.remove('hidden');
+                aArrow.classList.remove('arrow-up');
+                aArrow.classList.add('arrow-down');
+                aArrow.textContent = 'a = 2m/s² 向下';
+                scale.textContent = '视重：400N';
+                statusText.textContent = '当前状态：减速上升，失重，支持力 < 重力';
+            }, 300);
+        }
+    </script>
+</body>
+</html>
+```
+
+---
+
+### 运行方式
+将上述完整代码复制保存为`elevator_overweight.html`文件，双击即可在浏览器中打开运行，也可以粘贴到在线HTML运行平台（如[CodePen](https://codepen.io/pen/)）直接预览效果。
+动画支持三种状态切换：静止、加速上升（超重）、减速上升（失重），可直观观察支持力大小变化、加速度方向与超重失重的对应关系。
