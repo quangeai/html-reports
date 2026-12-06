@@ -1,0 +1,249 @@
+### 题目分析过程
+1. **核心知识点**：牛顿第二定律、超重与失重概念
+2. **现象①（加速上升）分析**：电梯启动上升时加速度竖直向上，合力与加速度同向，由牛顿第二定律得$N - mg = ma$，推导得$N = mg + ma > mg$。体重秤示数等于人对秤的压力（与支持力是相互作用力，大小相等），因此示数大于实际体重，属于超重现象。
+3. **现象②（减速上升）分析**：电梯减速上升时速度方向向上，加速度与速度反向（竖直向下），合力向下，由牛顿第二定律得$mg - N = ma$，推导得$N = mg - ma < mg$，体重秤示数小于实际体重，属于失重现象。
+4. **超重失重本质**：仅为物体的视重（测量得到的支持力/压力大小）发生变化，物体本身受到的重力大小始终不变。
+5. **易错点提醒**：运动方向不等于加速度方向，超重失重仅与加速度方向有关，和速度方向无直接关联。
+
+---
+
+### 完整HTML动画代码
+```html
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>电梯超重失重动画演示</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Microsoft Yahei', sans-serif;
+        }
+        body {
+            background-color: #f0f8ff;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .info-panel {
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        .info-panel h2 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+            border-bottom: 2px solid #3498db;
+            padding-bottom: 5px;
+        }
+        .info-item {
+            margin: 10px 0;
+            line-height: 1.6;
+        }
+        .highlight {
+            color: #e74c3c;
+            font-weight: bold;
+        }
+        .animation-area {
+            background-color: #fff;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        #canvas {
+            border: 2px solid #bdc3c7;
+            border-radius: 5px;
+            background-color: #ecf0f1;
+            margin-bottom: 20px;
+        }
+        .btn-group {
+            display: flex;
+            gap: 15px;
+        }
+        button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            background-color: #3498db;
+            color: #fff;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        button:hover {
+            background-color: #2980b9;
+        }
+        button:disabled {
+            background-color: #bdc3c7;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="info-panel">
+            <h2>知识点：牛顿第二定律 超重与失重</h2>
+            <div class="info-item"><strong>原题：</strong>某同学站在电梯内的体重秤上，观察到两个现象：①电梯从静止启动上升时，体重秤示数大于自己的实际体重；②电梯快到目标楼层减速上升时，体重秤示数小于自己的实际体重。请结合牛顿运动定律解释成因并说明超重失重本质。</div>
+            <div class="info-item"><strong>答案：</strong>①加速上升时加速度竖直向上，支持力大于重力，属于超重；②减速上升时加速度竖直向下，支持力小于重力，属于失重；<span class="highlight">超重失重本质是视重变化，物体实际重力始终不变</span>。</div>
+            <div class="info-item"><strong>公式：</strong>加速上升：N - mg = ma → N = mg + ma > mg；减速上升：mg - N = ma → N = mg - ma < mg</div>
+        </div>
+        <div class="animation-area">
+            <canvas id="canvas" width="600" height="600"></canvas>
+            <div class="btn-group">
+                <button id="resetBtn">重置状态</button>
+                <button id="accelerateBtn">演示加速上升(超重)</button>
+                <button id="decelerateBtn">演示减速上升(失重)</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const resetBtn = document.getElementById('resetBtn');
+        const accelerateBtn = document.getElementById('accelerateBtn');
+        const decelerateBtn = document.getElementById('decelerateBtn');
+
+        // 初始参数
+        let state = 'static'; // static/accelerate/decelerate
+        let elevatorY = 300; // 电梯底部Y坐标
+        const elevatorWidth = 200;
+        const elevatorHeight = 250;
+        const personHeight = 120;
+        const gLength = 100; // 重力箭头长度
+        let nLength = 100; // 支持力箭头长度
+        let aDirection = 0; // 加速度方向 0无 1向上 -1向下
+
+        // 画箭头函数
+        function drawArrow(x1, y1, x2, y2, color, label) {
+            const headLength = 10;
+            const dx = x2 - x1;
+            const dy = y2 - y1;
+            const angle = Math.atan2(dy, dx);
+            
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.lineTo(x2 - headLength * Math.cos(angle - Math.PI/6), y2 - headLength * Math.sin(angle - Math.PI/6));
+            ctx.moveTo(x2, y2);
+            ctx.lineTo(x2 - headLength * Math.cos(angle + Math.PI/6), y2 - headLength * Math.sin(angle + Math.PI/6));
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 3;
+            ctx.stroke();
+            
+            // 标注
+            ctx.fillStyle = color;
+            ctx.font = '16px bold';
+            const labelX = dx > 0 ? x2 + 10 : x2 - 40;
+            const labelY = dy > 0 ? y2 + 20 : y2 - 10;
+            ctx.fillText(label, labelX, labelY);
+        }
+
+        // 绘制场景
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // 画电梯
+            ctx.fillStyle = '#bdc3c7';
+            ctx.fillRect(200, elevatorY - elevatorHeight, elevatorWidth, elevatorHeight);
+            ctx.strokeStyle = #2c3e50;
+            ctx.lineWidth = 3;
+            ctx.strokeRect(200, elevatorY - elevatorHeight, elevatorWidth, elevatorHeight);
+            
+            // 画体重秤
+            ctx.fillStyle = #7f8c8d;
+            ctx.fillRect(260, elevatorY - 20, 80, 20);
+            
+            // 画人
+            const personX = 290;
+            const personY = elevatorY - 20;
+            ctx.fillStyle = #3498db;
+            // 头
+            ctx.beginPath();
+            ctx.arc(personX, personY - personHeight + 20, 20, 0, Math.PI*2);
+            ctx.fill();
+            // 身体
+            ctx.fillRect(personX - 10, personY - personHeight + 40, 20, 50);
+            // 腿
+            ctx.fillRect(personX - 10, personY - personHeight + 90, 8, 30);
+            ctx.fillRect(personX + 2, personY - personHeight + 90, 8, 30);
+            
+            // 画重力G 竖直向下
+            drawArrow(personX, personY - personHeight/2, personX, personY - personHeight/2 + gLength, #e74c3c, '重力G');
+            
+            // 画支持力N 竖直向上
+            drawArrow(personX, personY - personHeight/2, personX, personY - personHeight/2 - nLength, #27ae60, '支持力N');
+            
+            // 画加速度
+            if(aDirection !== 0) {
+                const aX = 450;
+                const aY = elevatorY - 100;
+                const aLength = 50;
+                if(aDirection === 1) {
+                    drawArrow(aX, aY + aLength, aX, aY, #f39c12, '加速度a↑');
+                } else {
+                    drawArrow(aX, aY, aX, aY + aLength, #f39c12, '加速度a↓');
+                }
+            }
+        }
+
+        // 动画循环
+        function animate() {
+            if(state === 'accelerate') {
+                if(elevatorY > 200) elevatorY -= 1;
+                if(nLength < 150) nLength += 0.5;
+                aDirection = 1;
+            } else if(state === 'decelerate') {
+                if(elevatorY > 100) elevatorY -= 0.5;
+                if(nLength > 50) nLength -= 0.5;
+                aDirection = -1;
+            }
+            draw();
+            requestAnimationFrame(animate);
+        }
+
+        // 按钮事件
+        resetBtn.addEventListener('click', () => {
+            state = 'static';
+            elevatorY = 300;
+            nLength = 100;
+            aDirection = 0;
+            draw();
+        });
+
+        accelerateBtn.addEventListener('click', () => {
+            state = 'accelerate';
+        });
+
+        decelerateBtn.addEventListener('click', () => {
+            state = 'decelerate';
+        });
+
+        // 初始化
+        draw();
+        animate();
+    </script>
+</body>
+</html>
+```
+
+---
+
+### 运行说明
+1. 你可以将上述代码复制保存为后缀为`.html`的文件，直接用任意浏览器打开即可运行动画
+2. 也可以将代码粘贴到[在线运行工具](https://runjs.dev/)中直接预览效果
+3. 操作按钮说明：
+   - 重置状态：回到电梯静止的初始状态，支持力与重力大小相等
+   - 演示加速上升：电梯向上加速，支持力箭头变长大于重力，显示向上的加速度，对应超重现象
+   - 演示减速上升：电梯向上减速，支持力箭头变短小于重力，显示向下的加速度，对应失重现象
+   - 全程重力箭头长度保持不变，直观体现重力大小始终不变的特点
