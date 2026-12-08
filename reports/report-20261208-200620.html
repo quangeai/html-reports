@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>斜面木块受力可视化</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Microsoft Yahei', sans-serif;
+        }
+        .container {
+            display: flex;
+            height: 100vh;
+            width: 100vw;
+        }
+        aside {
+            width: 300px;
+            padding: 20px;
+            background: #ffffff;
+            border-right: 1px solid #dee2e6;
+            overflow-y: auto;
+        }
+        .control-group {
+            margin-bottom: 20px;
+        }
+        .control-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+        .control-group input[type="range"] {
+            width: 100%;
+            margin-bottom: 8px;
+        }
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        button {
+            flex: 1;
+            padding: 8px 12px;
+            border: none;
+            border-radius: 4px;
+            background: #007bff;
+            color: white;
+            cursor: pointer;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        .data-panel {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 4px;
+        }
+        .data-item {
+            margin-bottom: 10px;
+            font-size: 14px;
+        }
+        .formula {
+            margin-top: 20px;
+            padding: 10px;
+            background: #e9ecef;
+            border-radius: 4px;
+            font-size: 16px;
+        }
+        main {
+            flex: 1;
+            background: #f8f9fa;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        canvas {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <aside>
+            <h3>控制面板</h3>
+            <div class="control-group">
+                <label for="theta">斜面倾角 θ: <span id="theta-value">30°</span></label>
+                <input type="range" id="theta" min="0" max="45" value="30" step="0.5">
+            </div>
+            <div class="btn-group">
+                <button id="play">播放</button>
+                <button id="pause">暂停</button>
+                <button id="reset">重置</button>
+            </div>
+            <div class="data-panel">
+                <h4>实时数据</h4>
+                <div class="data-item">重力 G: <span id="G">9.80</span> N</div>
+                <div class="data-item">支持力 N: <span id="N">8.49</span> N</div>
+                <div class="data-item">静摩擦力 f: <span id="f">4.90</span> N</div>
+                <div class="data-item">沿斜面分力 G<sub>x</sub>: <span id="Gx">4.90</span> N</div>
+                <div class="data-item">垂直斜面分力 G<sub>y</sub>: <span id="Gy">8.49</span> N</div>
+            </div>
+            <div class="formula">
+                <p>平衡方程:</p>
+                <p>f = <i>mg</i>sin<i>θ</i></p>
+                <p>N = <i>mg</i>cos<i>θ</i></p>
+            </div>
+        </aside>
+        <main>
+            <canvas id="canvas" width="600" height="600"></canvas>
+        </main>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const SCALE = 20;
+        const m = 1;
+        const g = 9.8;
+        let theta = 30;
+        let isPlaying = false;
+        let animationId = null;
+        let thetaDirection = 1;
+
+        const thetaSlider = document.getElementById('theta');
+        const thetaValue = document.getElementById('theta-value');
+        const playBtn = document.getElementById('play');
+        const pauseBtn = document.getElementById('pause');
+        const resetBtn = document.getElementById('reset');
+        const GDisplay = document.getElementById('G');
+        const NDisplay = document.getElementById('N');
+        const fDisplay = document.getElementById('f');
+        const GxDisplay = document.getElementById('Gx');
+        const GyDisplay = document.getElementById('Gy');
+
+        function drawArrow(fromX, fromY, toX, toY, color) {
+            const headLength = 10;
+            const dx = toX - fromX;
+            const dy = toY - fromY;
+            const angle = Math.atan2(dy, dx);
+
+            ctx.beginPath();
+            ctx.moveTo(fromX, fromY);
+            ctx.lineTo(toX, toY);
+            ctx.lineTo(
+                toX - headLength * Math.cos(angle - Math.PI / 6),
+                toY - headLength * Math.sin(angle - Math.PI / 6)
+            );
+            ctx.moveTo(toX, toY);
+            ctx.lineTo(
+                toX - headLength * Math.cos(angle + Math.PI / 6),
+                toY - headLength * Math.sin(angle + Math.PI / 6)
+            );
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 2;
+            ctx.stroke();
+        }
+
+        function drawLabel(text, x, y, color) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.scale(1, -1);
+            ctx.fillStyle = color;
+            ctx.font = '14px Arial';
+            ctx.fillText(text, 5, -5);
+            ctx.restore();
+        }
+
+        function draw() {
+            const rad = theta * Math.PI / 180;
+            const G = m * g;
+            const N = G * Math.cos(rad);
+            const f = G * Math.sin(rad);
+            const Gx = G * Math.sin(rad);
+            const Gy = G * Math.cos(rad);
+
+            ctx.clearRect(-canvas.width/2, -canvas.height/2, canvas.width, canvas.height);
+            
+            ctx.save();
+            ctx.translate(canvas.width/2, canvas.height/2);
+            ctx.scale(1, -1);
+
+            const L = 300;
+            const leftX = -150;
+            const rightX = 150;
+            const bottomY = -150;
+            const topY = bottomY + L * Math.tan(rad);
+
+            ctx.beginPath();
+            ctx.moveTo(leftX, bottomY);
+            ctx.lineTo(rightX, bottomY);
+            ctx.lineTo(rightX, topY);
+            ctx.closePath();
+            ctx.fillStyle = '#e0e0e0';
+            ctx.fill();
+            ctx.strokeStyle = '#333';
+            ctx.stroke();
+
+            const blockX = 0;
+            const blockY = bottomY + (blockX + 150) * Math.tan(rad);
+            const blockSize = 40;
+
+            ctx.save();
+            ctx.translate(blockX, blockY);
+            ctx.rotate(rad);
+            ctx.fillStyle = '#28a745';
+            ctx.fillRect(-blockSize/2, -blockSize/2, blockSize, blockSize);
+            ctx.strokeStyle = '#155724';
+            ctx.strokeRect(-blockSize/2, -blockSize/2, blockSize, blockSize);
+            ctx.restore();
+
+            drawArrow(blockX, blockY, blockX, blockY - G * SCALE, '#FF0000');
+            drawLabel('G', blockX, blockY - G * SCALE, '#FF0000');
+
+            const NEndX = blockX - N * Math.sin(rad) * SCALE;
+            const NEndY = blockY + N * Math.cos(rad) * SCALE;
+            drawArrow(blockX, blockY, NEndX, NEndY, '#0000FF');
+            drawLabel('N', NEndX, NEndY, '#0000FF');
+
+            const fEndX = blockX + f * Math.cos(rad) * SCALE;
+            const fEndY = blockY + f * Math.sin(rad) * SCALE;
+            drawArrow(blockX, blockY, fEndX, fEndY, '#FFA500');
+            drawLabel('f', fEndX, fEndY, '#FFA500');
+
+            ctx.setLineDash([5, 5]);
+            ctx.strokeStyle = '#808080';
+
+            const GxEndX = blockX - Gx * Math.cos(rad) * SCALE;
+            const GxEndY = blockY - Gx * Math.sin(rad) * SCALE;
+            drawArrow(blockX, blockY, GxEndX, GxEndY, '#808080');
+            drawLabel('Gₓ', GxEndX, GxEndY, '#808080');
+
+            const GyEndX = blockX + Gy * Math.sin(rad) * SCALE;
+            const GyEndY = blockY - Gy * Math.cos(rad) * SCALE;
+            drawArrow(blockX, blockY, GyEndX, GyEndY, '#808080');
+            drawLabel('G<0xE1><0xB5><0xA7>', GyEndX, GyEndY, '#808080');
+
+            ctx.beginPath();
+            ctx.moveTo(GxEndX, GxEndY);
+            ctx.lineTo(blockX, blockY - G * SCALE);
+            ctx.moveTo(GyEndX, GyEndY);
+            ctx.lineTo(blockX, blockY - G * SCALE);
+            ctx.stroke();
+
+            ctx.setLineDash([]);
+            ctx.restore();
+
+            thetaValue.textContent = `${theta.toFixed(1)}°`;
+            GDisplay.textContent = G.toFixed(2);
+            NDisplay.textContent = N.toFixed(2);
+            fDisplay.textContent = f.toFixed(2);
+            GxDisplay.textContent = Gx.toFixed(2);
+            GyDisplay.textContent = Gy.toFixed(2);
+        }
+
+        function animate() {
+            theta += 0.2 * thetaDirection;
+            if (theta >= 45 || theta <= 0) {
+                thetaDirection *= -1;
+            }
+            thetaSlider.value = theta;
+            draw();
+            animationId = requestAnimationFrame(animate);
+        }
+
+        thetaSlider.addEventListener('input', (e) => {
+            theta = parseFloat(e.target.value);
+            draw();
+        });
+
+        playBtn.addEventListener('click', () => {
+            if (!isPlaying) {
+                isPlaying = true;
+                animate();
+            }
+        });
+
+        pauseBtn.addEventListener('click', () => {
+            isPlaying = false;
+            cancelAnimationFrame(animationId);
+        });
+
+        resetBtn.addEventListener('click', () => {
+            isPlaying = false;
+            cancelAnimationFrame(animationId);
+            theta = 30;
+            thetaSlider.value = theta;
+            draw();
+        });
+
+        draw();
+    </script>
+</body>
+</html>
