@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>斜面木块受力可视化</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Microsoft YaHei', sans-serif;
+        }
+        body {
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+        aside {
+            width: 350px;
+            background-color: #f0f0f0;
+            padding: 20px;
+            overflow-y: auto;
+            border-right: 1px solid #ccc;
+        }
+        main {
+            flex: 1;
+            background-color: #fafafa;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        canvas {
+            border: 1px solid #ccc;
+            background-color: #fff;
+        }
+        .section {
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #ddd;
+        }
+        .section:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+            padding-bottom: 0;
+        }
+        h2 {
+            font-size: 18px;
+            margin-bottom: 15px;
+            color: #333;
+        }
+        p {
+            font-size: 14px;
+            line-height: 1.8;
+            margin-bottom: 8px;
+            color: #555;
+        }
+        .data-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            font-size: 15px;
+        }
+        .data-label {
+            font-weight: 500;
+        }
+        .data-value {
+            font-weight: 600;
+        }
+        .control-group {
+            margin-bottom: 20px;
+        }
+        .control-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 14px;
+            font-weight: 500;
+        }
+        .control-group input[type="range"] {
+            width: 100%;
+            margin-bottom: 8px;
+        }
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        button {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            border-radius: 4px;
+            background-color: #2385bb;
+            color: #fff;
+            font-size: 14px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        button:hover {
+            background-color: #1a6896;
+        }
+        button:disabled {
+            background-color: #999;
+            cursor: not-allowed;
+        }
+        .formula {
+            font-size: 15px;
+            padding: 10px;
+            background-color: #e9f5ff;
+            border-radius: 4px;
+            margin: 10px 0;
+        }
+        .color-tag {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            margin-right: 6px;
+            border-radius: 2px;
+        }
+    </style>
+</head>
+<body>
+    <aside>
+        <div class="section">
+            <h2>题目信息</h2>
+            <p>质量为<i>m</i>的木块静止在倾角为<i>θ</i>的固定粗糙斜面上，当<i>θ</i>缓慢减小时，木块始终保持静止，分析各力变化规律。</p>
+            <div class="formula">
+                <p><span class="color-tag" style="background-color:#FF0000"></span>重力 <i>G</i> = <i>mg</i> (恒定)</p>
+                <p><span class="color-tag" style="background-color:#0000FF"></span>支持力 <i>N</i> = <i>mg</i>cos<i>θ</i></p>
+                <p><span class="color-tag" style="background-color:#FFA500"></span>静摩擦力 <i>f</i> = <i>mg</i>sin<i>θ</i></p>
+                <p>木块对斜面压力 <i>N'</i> = <i>N</i> = <i>mg</i>cos<i>θ</i></p>
+            </div>
+            <p><b>结论：</b>θ减小时，<i>f</i>减小，<i>N</i>增大，合外力始终为0。正确选项为C。</p>
+        </div>
+
+        <div class="section">
+            <h2>实时数据面板</h2>
+            <div class="data-item">
+                <span class="data-label">斜面倾角 θ:</span>
+                <span class="data-value" id="theta-val">30.00°</span>
+            </div>
+            <div class="data-item">
+                <span class="data-label">重力 G:</span>
+                <span class="data-value" id="g-val" style="color:#FF0000">9.80 N</span>
+            </div>
+            <div class="data-item">
+                <span class="data-label">支持力 N:</span>
+                <span class="data-value" id="n-val" style="color:#0000FF">8.49 N</span>
+            </div>
+            <div class="data-item">
+                <span class="data-label">静摩擦力 f:</span>
+                <span class="data-value" id="f-val" style="color:#FFA500">4.90 N</span>
+            </div>
+            <div class="data-item">
+                <span class="data-label">木块对斜面压力 N':</span>
+                <span class="data-value" id="n2-val">8.49 N</span>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>交互控制</h2>
+            <div class="control-group">
+                <label for="theta-slider">调整斜面倾角 θ (0° ~ 45°):</label>
+                <input type="range" id="theta-slider" min="0" max="45" value="30" step="0.1">
+            </div>
+            <div class="btn-group">
+                <button id="play-btn">自动减小θ</button>
+                <button id="reset-btn">重置</button>
+            </div>
+        </div>
+    </aside>
+    <main>
+        <canvas id="canvas" width="800" height="600"></canvas>
+    </main>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const FORCE_SCALE = 25;
+        const CANVAS_CX = canvas.width / 2;
+        const CANVAS_CY = canvas.height / 2;
+        const M = 1; // 质量1kg
+        const G = 9.8; // 重力加速度
+        const SLIDE_LENGTH = 400; // 斜面底边长
+        const BLOCK_SIZE = 40; // 木块大小
+
+        let theta = 30; // 初始角度
+        let isPlaying = false;
+        let playTimer = null;
+
+        // DOM元素
+        const thetaSlider = document.getElementById('theta-slider');
+        const thetaVal = document.getElementById('theta-val');
+        const gVal = document.getElementById('g-val');
+        const nVal = document.getElementById('n-val');
+        const fVal = document.getElementById('f-val');
+        const n2Val = document.getElementById('n2-val');
+        const playBtn = document.getElementById('play-btn');
+        const resetBtn = document.getElementById('reset-btn');
+
+        // 画箭头函数
+        function drawArrow(x1, y1, x2, y2, color) {
+            const headLength = 10;
+            const dx = x2 - x1;
+            const dy = y2 - y1;
+            const angle = Math.atan2(dy, dx);
+
+            ctx.strokeStyle = color;
+            ctx.fillStyle = color;
+            ctx.lineWidth = 3;
+
+            // 画主线
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.stroke();
+
+            // 画箭头尖
+            ctx.beginPath();
+            ctx.moveTo(x2, y2);
+            ctx.lineTo(x2 - headLength * Math.cos(angle - Math.PI / 6), y2 - headLength * Math.sin(angle - Math.PI / 6));
+            ctx.lineTo(x2 - headLength * Math.cos(angle + Math.PI / 6), y2 - headLength * Math.sin(angle + Math.PI / 6));
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        // 绘制函数
+        function draw() {
+            const rad = theta * Math.PI / 180;
+            const G_val = M * G;
+            const N_val = G_val * Math.cos(rad);
+            const f_val = G_val * Math.sin(rad);
+
+            // 更新数据面板
+            thetaVal.textContent = theta.toFixed(2) + '°';
+            gVal.textContent = G_val.toFixed(2) + ' N';
+            nVal.textContent = N_val.toFixed(2) + ' N';
+            fVal.textContent = f_val.toFixed(2) + ' N';
+            n2Val.textContent = N_val.toFixed(2) + ' N';
+
+            // 清空画布
+            ctx.save();
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.restore();
+
+            ctx.save();
+            ctx.translate(CANVAS_CX, CANVAS_CY);
+            ctx.scale(1, -1); // Y轴翻转向上
+
+            // 画斜面
+            const slopeHeight = SLIDE_LENGTH * Math.tan(rad);
+            ctx.fillStyle = '#d2b48c';
+            ctx.strokeStyle = '#8b7355';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(-SLIDE_LENGTH/2, 0);
+            ctx.lineTo(SLIDE_LENGTH/2, 0);
+            ctx.lineTo(SLIDE_LENGTH/2, slopeHeight);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // 木块位置
+            const blockX = SLIDE_LENGTH/4 * Math.cos(rad);
+            const blockY = slopeHeight - SLIDE_LENGTH/4 * Math.sin(rad) + BLOCK_SIZE/2 * Math.cos(rad);
+            
+            // 画木块
+            ctx.save();
+            ctx.translate(blockX, blockY);
+            ctx.rotate(rad);
+            ctx.fillStyle = '#8b4513';
+            ctx.strokeStyle = '#3e2723';
+            ctx.lineWidth = 2;
+            ctx.fillRect(-BLOCK_SIZE/2, -BLOCK_SIZE/2, BLOCK_SIZE, BLOCK_SIZE);
+            ctx.strokeRect(-BLOCK_SIZE/2, -BLOCK_SIZE/2, BLOCK_SIZE, BLOCK_SIZE);
+            ctx.restore();
+
+            // 画重力
+            drawArrow(blockX, blockY, blockX, blockY - G_val * FORCE_SCALE, '#FF0000');
+
+            // 画支持力
+            const nX = blockX - N_val * Math.sin(rad) * FORCE_SCALE;
+            const nY = blockY + N_val * Math.cos(rad) * FORCE_SCALE;
+            drawArrow(blockX, blockY, nX, nY, '#0000FF');
+
+            // 画摩擦力
+            const fX = blockX + f_val * Math.cos(rad) * FORCE_SCALE;
+            const fY = blockY + f_val * Math.sin(rad) * FORCE_SCALE;
+            drawArrow(blockX, blockY, fX, fY, '#FFA500');
+
+            // 画正交分解虚线
+            ctx.strokeStyle = '#808080';
+            ctx.lineWidth = 1.5;
+            ctx.setLineDash([5, 5]);
+            
+            // 重力分解到沿斜面方向
+            const gParallelX = blockX + f_val * Math.cos(rad) * FORCE_SCALE;
+            const gParallelY = blockY - f_val * Math.sin(rad) * FORCE_SCALE;
+            ctx.beginPath();
+            ctx.moveTo(blockX, blockY - G_val * FORCE_SCALE);
+            ctx.lineTo(gParallelX, gParallelY);
+            ctx.lineTo(blockX, blockY);
+            ctx.stroke();
+
+            // 重力分解到垂直斜面方向
+            const gPerpX = blockX - N_val * Math.sin(rad) * FORCE_SCALE;
+            const gPerpY = blockY - N_val * Math.cos(rad) * FORCE_SCALE;
+            ctx.beginPath();
+            ctx.moveTo(blockX, blockY - G_val * FORCE_SCALE);
+            ctx.lineTo(gPerpX, gPerpY);
+            ctx.lineTo(blockX, blockY);
+            ctx.stroke();
+
+            ctx.setLineDash([]);
+            ctx.restore();
+        }
+
+        // 事件监听
+        thetaSlider.addEventListener('input', (e) => {
+            theta = parseFloat(e.target.value);
+            draw();
+        });
+
+        playBtn.addEventListener('click', () => {
+            if (isPlaying) {
+                clearInterval(playTimer);
+                playBtn.textContent = '自动减小θ';
+                isPlaying = false;
+            } else {
+                if (theta <= 0) return;
+                playBtn.textContent = '暂停';
+                isPlaying = true;
+                playTimer = setInterval(() => {
+                    theta -= 0.2;
+                    if (theta <= 0) {
+                        theta = 0;
+                        clearInterval(playTimer);
+                        playBtn.textContent = '自动减小θ';
+                        isPlaying = false;
+                    }
+                    thetaSlider.value = theta;
+                    draw();
+                }, 100);
+            }
+        });
+
+        resetBtn.addEventListener('click', () => {
+            clearInterval(playTimer);
+            isPlaying = false;
+            playBtn.textContent = '自动减小θ';
+            theta = 30;
+            thetaSlider.value = 30;
+            draw();
+        });
+
+        // 初始绘制
+        draw();
+    </script>
+</body>
+</html>
