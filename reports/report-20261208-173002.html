@@ -1,0 +1,259 @@
+## 一、信息确认
+1. 原题：已知木块质量为m，斜面固定且粗糙，倾角为θ，木块初始状态为静止，重力加速度为g，后续斜面倾角θ将缓慢减小。判断四个关于木块受力、压力及受力随倾角变化的描述的正确性。
+2. 物理模型：展示静止在粗糙斜面上的木块在斜面倾角缓慢减小过程中的动态平衡过程，精准呈现重力、支持力、静摩擦力的方向及大小变化规律，验证共点力平衡条件及牛顿第三定律。
+3. 动画分镜：
+   - 初始状态：斜面倾角θ=30°，木块静止在斜面上，标注三个受力矢量（红色重力G=mg竖直向下、蓝色支持力N垂直斜面向上、橙色静摩擦力f沿斜面向上），实时显示当前θ值、f=mg sinθ、N=mg cosθ的数值
+   - 播放阶段：点击播放后θ从30°缓慢减小至0°，斜面逐渐放平，木块始终保持静止，支持力长度随cosθ增大而变长，静摩擦力长度随sinθ减小而变短，方向始终符合受力规则
+   - 结束状态：θ=0°时静摩擦力为0，支持力大小等于重力mg，完整展示整个动态平衡过程
+   - 交互功能：支持播放/暂停、重置、速度调节、受力标注显示/隐藏控制
+
+## 二、HTML代码
+```html
+<!-- 斜面上木块受力动态平衡分析_动画.html -->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>斜面上木块受力动态平衡分析</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen p-5">
+    <div class="max-w-7xl mx-auto">
+        <h1 class="text-3xl font-bold text-center text-indigo-800 mb-6 drop-shadow-sm">斜面上木块受力动态平衡分析</h1>
+        
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- 左侧题目与知识点区域 -->
+            <div class="lg:col-span-1 bg-white rounded-xl shadow-lg p-6">
+                <h2 class="text-xl font-semibold text-indigo-700 mb-4 border-b pb-2">题目信息</h2>
+                <p class="mb-3 text-gray-700">已知条件：木块质量为m，斜面固定且粗糙，倾角为&theta;，木块初始状态为静止，重力加速度为g，后续斜面倾角&theta;将缓慢减小。</p>
+                <p class="mb-4 text-gray-700">求解目标：判断四个关于木块受力、压力及受力随倾角变化的描述的正确性。</p>
+
+                <h2 class="text-xl font-semibold text-indigo-700 mb-4 border-b pb-2 mt-6">核心知识点</h2>
+                <ul class="list-disc pl-5 mb-4 text-gray-700 space-y-2">
+                    <li>共点力平衡条件：合外力为0</li>
+                    <li>重力正交分解规律</li>
+                    <li>牛顿第三定律：相互作用力大小相等、方向相反</li>
+                </ul>
+
+                <h3 class="text-lg font-semibold text-indigo-600 mb-2">核心方程</h3>
+                <div class="bg-gray-50 p-3 rounded-lg mb-3 font-mono text-sm">
+                    <p>1. 沿斜面方向平衡：f = mg sin&theta;</p>
+                    <p>2. 垂直斜面方向平衡：N = mg cos&theta;</p>
+                    <p>3. 木块对斜面压力：N<sup>'</sup> = N = mg cos&theta;</p>
+                </div>
+
+                <h2 class="text-xl font-semibold text-indigo-700 mb-4 border-b pb-2 mt-6">选项判析</h2>
+                <div class="space-y-2 text-gray-700">
+                    <p class="text-red-600"><strong>A错误</strong>：静摩擦力大小为f=mg sin&theta;，而非mg cos&theta;</p>
+                    <p class="text-red-600"><strong>B错误</strong>：木块对斜面的压力大小为mg cos&theta;，而非mg sin&theta;</p>
+                    <p class="text-green-600"><strong>C正确</strong>：&theta;减小时sin&theta;减小，静摩擦力f随之减小</p>
+                    <p class="text-red-600"><strong>D错误</strong>：&theta;减小时cos&theta;增大，木块对斜面的压力随之增大</p>
+                </div>
+
+                <div class="mt-6 bg-green-50 p-4 rounded-lg border-l-4 border-green-500">
+                    <p class="text-lg font-bold text-green-700">最终答案：<span class="text-2xl">C</span></p>
+                </div>
+            </div>
+
+            <!-- 右侧动画区域 -->
+            <div class="lg:col-span-2 bg-white rounded-xl shadow-lg p-6 flex flex-col items-center">
+                <canvas id="animationCanvas" width="600" height="400" class="border border-gray-200 rounded-lg bg-gray-50 mb-6"></canvas>
+                
+                <!-- 实时参数显示 -->
+                <div class="grid grid-cols-3 gap-4 mb-6 w-full max-w-md">
+                    <div class="bg-blue-50 p-3 rounded-lg text-center">
+                        <p class="text-sm text-gray-600">当前倾角&theta;</p>
+                        <p class="text-xl font-bold text-blue-700" id="thetaValue">30°</p>
+                    </div>
+                    <div class="bg-orange-50 p-3 rounded-lg text-center">
+                        <p class="text-sm text-gray-600">静摩擦力f</p>
+                        <p class="text-xl font-bold text-orange-700" id="fValue">0.5 mg</p>
+                    </div>
+                    <div class="bg-indigo-50 p-3 rounded-lg text-center">
+                        <p class="text-sm text-gray-600">支持力N</p>
+                        <p class="text-xl font-bold text-indigo-700" id="nValue">0.87 mg</p>
+                    </div>
+                </div>
+
+                <!-- 控制按钮 -->
+                <div class="flex flex-wrap gap-3 justify-center">
+                    <button id="playBtn" class="px-5 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors">播放</button>
+                    <button id="resetBtn" class="px-5 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors">重置</button>
+                    <button id="toggleForceBtn" class="px-5 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors">隐藏受力标注</button>
+                    <select id="speedSelect" class="px-4 py-2 border border-gray-300 rounded-lg bg-white">
+                        <option value="0.5">0.5倍速</option>
+                        <option value="1" selected>1倍速</option>
+                        <option value="2">2倍速</option>
+                    </select>
+                </div>
+
+                <!-- 图例 -->
+                <div class="flex gap-6 mt-6">
+                    <div class="flex items-center gap-2">
+                        <div class="w-4 h-1 bg-red-500"></div>
+                        <span class="text-sm text-gray-700">重力G=mg</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <div class="w-4 h-1 bg-blue-500"></div>
+                        <span class="text-sm text-gray-700">支持力N</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <div class="w-4 h-1 bg-orange-500"></div>
+                        <span class="text-sm text-gray-700">静摩擦力f</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('animationCanvas');
+        const ctx = canvas.getContext('2d');
+        const thetaDisplay = document.getElementById('thetaValue');
+        const fDisplay = document.getElementById('fValue');
+        const nDisplay = document.getElementById('nValue');
+        const playBtn = document.getElementById('playBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const toggleForceBtn = document.getElementById('toggleForceBtn');
+        const speedSelect = document.getElementById('speedSelect');
+
+        let theta = 30 * Math.PI / 180; // 初始角度30度
+        let isPlaying = false;
+        let showForces = true;
+        let speed = 1;
+        const g = 9.8;
+        const m = 1;
+        const scale = 100; // 力的缩放比例，1mg对应100px
+
+        // 绘制箭头函数
+        function drawArrow(x1, y1, x2, y2, color, label) {
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 3;
+            ctx.stroke();
+
+            // 箭头头部
+            const headLength = 10;
+            const angle = Math.atan2(y2 - y1, x2 - x1);
+            ctx.beginPath();
+            ctx.moveTo(x2, y2);
+            ctx.lineTo(x2 - headLength * Math.cos(angle - Math.PI/6), y2 - headLength * Math.sin(angle - Math.PI/6));
+            ctx.lineTo(x2 - headLength * Math.cos(angle + Math.PI/6), y2 - headLength * Math.sin(angle + Math.PI/6));
+            ctx.closePath();
+            ctx.fillStyle = color;
+            ctx.fill();
+
+            // 标注
+            if(showForces && label) {
+                ctx.fillStyle = color;
+                ctx.font = 'bold 14px Arial';
+                const offsetX = Math.cos(angle) * 10;
+                const offsetY = Math.sin(angle) * 10;
+                ctx.fillText(label, x2 + offsetX, y2 + offsetY);
+            }
+        }
+
+        // 绘制场景
+        function drawScene() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // 斜面参数
+            const baseX = 100;
+            const baseY = 350;
+            const slopeLength = 400;
+            const endX = baseX + slopeLength * Math.cos(theta);
+            const endY = baseY - slopeLength * Math.sin(theta);
+
+            // 画斜面
+            ctx.beginPath();
+            ctx.moveTo(baseX, baseY);
+            ctx.lineTo(endX, endY);
+            ctx.lineTo(baseX, endY);
+            ctx.closePath();
+            ctx.fillStyle = '#d1d5db';
+            ctx.fill();
+            ctx.strokeStyle = '#6b7280';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // 画木块
+            const blockSize = 40;
+            const blockCenterX = baseX + slopeLength/3 * Math.cos(theta);
+            const blockCenterY = baseY - slopeLength/3 * Math.sin(theta) - blockSize/2 * Math.cos(theta);
+            ctx.save();
+            ctx.translate(blockCenterX, blockCenterY);
+            ctx.rotate(-theta);
+            ctx.fillStyle = '#8b5cf6';
+            ctx.fillRect(-blockSize/2, -blockSize/2, blockSize, blockSize);
+            ctx.strokeStyle = '#6d28d9';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(-blockSize/2, -blockSize/2, blockSize, blockSize);
+            ctx.restore();
+
+            // 画力
+            const G = m * g;
+            const f = G * Math.sin(theta);
+            const N = G * Math.cos(theta);
+
+            // 重力 竖直向下
+            drawArrow(blockCenterX, blockCenterY, blockCenterX, blockCenterY + G/m * scale/10, '#ef4444', 'G=mg');
+            
+            // 支持力 垂直斜面向上
+            const nX = blockCenterX + Math.cos(theta - Math.PI/2) * N/m * scale/10;
+            const nY = blockCenterY - Math.sin(theta - Math.PI/2) * N/m * scale/10;
+            drawArrow(blockCenterX, blockCenterY, nX, nY, '#3b82f6', 'N');
+            
+            // 静摩擦力 沿斜面向上
+            const fX = blockCenterX - Math.cos(theta) * f/m * scale/10;
+            const fY = blockCenterY + Math.sin(theta) * f/m * scale/10;
+            drawArrow(blockCenterX, blockCenterY, fX, fY, '#f97316', 'f');
+
+            // 更新参数显示
+            thetaDisplay.textContent = Math.round(theta * 180 / Math.PI) + '°';
+            fDisplay.textContent = f.toFixed(2) + ' N';
+            nDisplay.textContent = N.toFixed(2) + ' N';
+        }
+
+        // 动画循环
+        function animate() {
+            if(isPlaying && theta > 0) {
+                theta -= 0.005 * speed;
+                if(theta < 0) theta = 0;
+                drawScene();
+            }
+            requestAnimationFrame(animate);
+        }
+
+        // 事件监听
+        playBtn.addEventListener('click', () => {
+            isPlaying = !isPlaying;
+            playBtn.textContent = isPlaying ? '暂停' : '播放';
+        });
+
+        resetBtn.addEventListener('click', () => {
+            isPlaying = false;
+            playBtn.textContent = '播放';
+            theta = 30 * Math.PI / 180;
+            drawScene();
+        });
+
+        toggleForceBtn.addEventListener('click', () => {
+            showForces = !showForces;
+            toggleForceBtn.textContent = showForces ? '隐藏受力标注' : '显示受力标注';
+            drawScene();
+        });
+
+        speedSelect.addEventListener('change', () => {
+            speed = parseFloat(speedSelect.value);
+        });
+
+        // 初始化
+        drawScene();
+        animate();
+    </script>
+</body>
+</html>
+```
