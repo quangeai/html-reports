@@ -1,0 +1,294 @@
+## 一、信息确认
+1. 原题：已知物块A质量m<sub>A</sub>=2m，物块B质量m<sub>B</sub>=m，均置于水平地面上；两物块与地面的动摩擦因数均为μ；水平恒力F作用于A，拉动A、B一起向右做匀加速直线运动；重力加速度为g。判断四个关于整体加速度、A对B的作用力的描述是否正确。
+2. 物理模型：动画展现水平面上A、B连接体在恒力F作用下共同做匀加速直线运动的过程，同时展示整体受力分析和隔离物块B的受力分析，验证牛顿第二定律在连接体问题中的应用。
+3. 动画分镜：
+   - 初始状态：A、B静止在水平地面左侧，默认显示整体受力分析矢量。
+   - 播放后：A、B以恒定加速度a向右做匀加速直线运动，实时更新速度v、位移x、加速度a、A对B作用力F<sub>AB</sub>的数值。
+   - 视图切换：可一键切换为隔离B的受力分析模式，仅显示B受到的所有力矢量。
+   - 控制功能：支持播放/暂停、重置动画、0.5/1/2倍速调节、受力视图切换。
+
+## 二、HTML代码
+```html
+<!-- 连接体牛顿第二定律_动画.html -->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>连接体牛顿第二定律动画演示</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen p-5">
+    <div class="max-w-7xl mx-auto">
+        <!-- 标题 -->
+        <h1 class="text-3xl font-bold text-center text-indigo-800 mb-6 drop-shadow-md">连接体牛顿第二定律动画演示</h1>
+        
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- 左侧题目与知识点区 -->
+            <div class="lg:col-span-1 bg-white rounded-xl shadow-lg p-5">
+                <h2 class="text-xl font-bold text-indigo-700 mb-3 border-b pb-2">原题与知识点</h2>
+                
+                <div class="mb-4">
+                    <h3 class="font-bold text-gray-800 mb-2">已知条件：</h3>
+                    <ul class="list-disc pl-5 text-gray-700 space-y-1">
+                        <li>物块A质量m<sub>A</sub>=2m，物块B质量m<sub>B</sub>=m</li>
+                        <li>两物块与地面动摩擦因数均为μ</li>
+                        <li>水平恒力F作用于A，A、B一起向右匀加速运动</li>
+                        <li>重力加速度为g</li>
+                    </ul>
+                </div>
+                
+                <div class="mb-4">
+                    <h3 class="font-bold text-gray-800 mb-2">核心知识点：</h3>
+                    <ul class="list-disc pl-5 text-gray-700 space-y-1">
+                        <li>牛顿第二定律：F<sub>合</sub>=ma</li>
+                        <li>整体法与隔离法受力分析</li>
+                        <li>滑动摩擦力公式：f=μN</li>
+                    </ul>
+                </div>
+                
+                <div class="mb-4">
+                    <h3 class="font-bold text-gray-800 mb-2">核心方程：</h3>
+                    <div class="bg-gray-50 p-3 rounded border border-gray-200 text-gray-800 space-y-2">
+                        <p>整体水平方向：F - 3μmg = 3ma</p>
+                        <p>加速度：a = F/(3m) - μg</p>
+                        <p>隔离B水平方向：F<sub>AB</sub> - μmg = ma</p>
+                        <p>A对B作用力：F<sub>AB</sub> = F/3</p>
+                    </div>
+                </div>
+                
+                <div class="bg-green-50 p-3 rounded border border-green-200">
+                    <h3 class="font-bold text-green-800 mb-1">正确答案：</h3>
+                    <p class="text-green-700">选项ABC</p>
+                </div>
+            </div>
+            
+            <!-- 右侧动画区 -->
+            <div class="lg:col-span-2 bg-white rounded-xl shadow-lg p-5">
+                <canvas id="canvas" width="800" height="400" class="border border-gray-300 rounded bg-gray-50 mx-auto block"></canvas>
+                
+                <!-- 物理量显示 -->
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mt-4">
+                    <div class="bg-blue-50 p-3 rounded text-center">
+                        <p class="text-sm text-gray-600">加速度a</p>
+                        <p class="font-bold text-blue-700" id="a_val">2.0 m/s²</p>
+                    </div>
+                    <div class="bg-green-50 p-3 rounded text-center">
+                        <p class="text-sm text-gray-600">A对B作用力F<sub>AB</sub></p>
+                        <p class="font-bold text-green-700" id="fab_val">3.0 N</p>
+                    </div>
+                    <div class="bg-purple-50 p-3 rounded text-center">
+                        <p class="text-sm text-gray-600">速度v</p>
+                        <p class="font-bold text-purple-700" id="v_val">0.0 m/s</p>
+                    </div>
+                    <div class="bg-orange-50 p-3 rounded text-center">
+                        <p class="text-sm text-gray-600">位移x</p>
+                        <p class="font-bold text-orange-700" id="x_val">0.0 m</p>
+                    </div>
+                </div>
+                
+                <!-- 控制按钮 -->
+                <div class="flex flex-wrap justify-center gap-3 mt-5">
+                    <button id="playBtn" class="px-5 py-2 bg-indigo-600 text-white rounded hover:bg-indigo-700 transition">播放</button>
+                    <button id="resetBtn" class="px-5 py-2 bg-gray-600 text-white rounded hover:bg-gray-700 transition">重置</button>
+                    <button id="viewBtn" class="px-5 py-2 bg-purple-600 text-white rounded hover:bg-purple-700 transition">切换受力视图(整体)</button>
+                    <select id="speedSelect" class="px-4 py-2 border border-gray-300 rounded bg-white">
+                        <option value="0.5">0.5倍速</option>
+                        <option value="1" selected>1倍速</option>
+                        <option value="2">2倍速</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        
+        // 物理参数设置
+        const m = 1; // kg
+        const mu = 0.1;
+        const F = 9; // N
+        const g = 10; // m/s²
+        const a = F/(3*m) - mu*g;
+        const F_AB = F/3;
+        
+        // 动画参数
+        let isPlaying = false;
+        let time = 0;
+        let speed = 1;
+        let viewMode = 'overall'; // overall整体 / blockB隔离B
+        let x = 0; // 位移
+        
+        // 物体尺寸
+        const A_WIDTH = 80;
+        const B_WIDTH = 40;
+        const BLOCK_HEIGHT = 50;
+        const GROUND_Y = 300;
+        
+        // 绘制箭头函数
+        function drawArrow(x1, y1, dx, dy, length, color, label) {
+            const x2 = x1 + dx * length;
+            const y2 = y1 + dy * length;
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 3;
+            ctx.stroke();
+            
+            // 箭头头部
+            const headLength = 10;
+            const angle = Math.atan2(y2 - y1, x2 - x1);
+            ctx.beginPath();
+            ctx.moveTo(x2, y2);
+            ctx.lineTo(x2 - headLength * Math.cos(angle - Math.PI/6), y2 - headLength * Math.sin(angle - Math.PI/6));
+            ctx.lineTo(x2 - headLength * Math.cos(angle + Math.PI/6), y2 - headLength * Math.sin(angle + Math.PI/6));
+            ctx.closePath();
+            ctx.fillStyle = color;
+            ctx.fill();
+            
+            // 标签
+            ctx.font = 'bold 14px Arial';
+            ctx.fillStyle = color;
+            const labelX = dx > 0 ? x2 + 5 : (dx < 0 ? x2 - 40 : x2 + 5);
+            const labelY = dy > 0 ? y2 + 15 : (dy < 0 ? y2 - 10 : y2 + 15);
+            ctx.fillText(label, labelX, labelY);
+        }
+        
+        // 绘制场景
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // 绘制地面
+            ctx.fillStyle = '#9ca3af';
+            ctx.fillRect(0, GROUND_Y, canvas.width, 10);
+            for(let i=0; i<canvas.width; i+=20) {
+                ctx.beginPath();
+                ctx.moveTo(i, GROUND_Y + 10);
+                ctx.lineTo(i+10, GROUND_Y + 20);
+                ctx.strokeStyle = '#6b7280';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+            }
+            
+            // 物体位置
+            const A_X = 100 + x * 10; // 缩放位移
+            const B_X = A_X + A_WIDTH;
+            const BLOCK_Y = GROUND_Y - BLOCK_HEIGHT;
+            
+            if(viewMode === 'overall') {
+                // 绘制两个物块
+                ctx.fillStyle = '#3b82f6';
+                ctx.fillRect(A_X, BLOCK_Y, A_WIDTH, BLOCK_HEIGHT);
+                ctx.fillStyle = '#10b981';
+                ctx.fillRect(B_X, BLOCK_Y, B_WIDTH, BLOCK_HEIGHT);
+                
+                ctx.fillStyle = 'white';
+                ctx.font = 'bold 16px Arial';
+                ctx.fillText('A', A_X + A_WIDTH/2 - 6, BLOCK_Y + BLOCK_HEIGHT/2 + 6);
+                ctx.fillText('B', B_X + B_WIDTH/2 - 6, BLOCK_Y + BLOCK_HEIGHT/2 + 6);
+                
+                // 整体受力
+                const centerX = A_X + (A_WIDTH + B_WIDTH)/2;
+                const centerY = BLOCK_Y + BLOCK_HEIGHT/2;
+                
+                // 重力 红色 向下
+                drawArrow(centerX, centerY, 0, 1, 120, '#ef4444', 'G总=3mg');
+                // 支持力 蓝色 向上
+                drawArrow(centerX, centerY, 0, -1, 120, '#3b82f6', 'N总=3mg');
+                // 拉力 绿色 向右
+                drawArrow(A_X, centerY, 1, 0, 150, '#22c55e', 'F');
+                // 摩擦力 橙色 向左
+                drawArrow(centerX, centerY, -1, 0, 90, '#f97316', 'f总=3μmg');
+                // 合力 紫色 向右
+                drawArrow(centerX, centerY - 40, 1, 0, 60, '#a855f7', 'F合=3ma');
+            } else {
+                // 隔离B视图
+                ctx.fillStyle = '#10b981';
+                ctx.fillRect(B_X, BLOCK_Y, B_WIDTH, BLOCK_HEIGHT);
+                ctx.fillStyle = 'white';
+                ctx.font = 'bold 16px Arial';
+                ctx.fillText('B', B_X + B_WIDTH/2 - 6, BLOCK_Y + BLOCK_HEIGHT/2 + 6);
+                
+                const centerX = B_X + B_WIDTH/2;
+                const centerY = BLOCK_Y + BLOCK_HEIGHT/2;
+                
+                // 重力 红色 向下
+                drawArrow(centerX, centerY, 0, 1, 120, '#ef4444', 'G<sub>B</sub>=mg'.replace('<sub>','').replace('</sub>',''));
+                // 支持力 蓝色 向上
+                drawArrow(centerX, centerY, 0, -1, 120, '#3b82f6', 'N<sub>B</sub>=mg'.replace('<sub>','').replace('</sub>',''));
+                // A对B的作用力 绿色 向右
+                drawArrow(centerX, centerY, 1, 0, 100, '#22c55e', 'F<sub>AB</sub>'.replace('<sub>','').replace('</sub>',''));
+                // 摩擦力 橙色 向左
+                drawArrow(centerX, centerY, -1, 0, 60, '#f97316', 'f<sub>B</sub>=μmg'.replace('<sub>','').replace('</sub>',''));
+                // 合力 紫色 向右
+                drawArrow(centerX, centerY - 40, 1, 0, 40, '#a855f7', 'F合=ma');
+            }
+        }
+        
+        // 更新物理量
+        function updatePhysics(dt) {
+            time += dt * speed;
+            x = 0.5 * a * time * time;
+            const v = a * time;
+            
+            document.getElementById('a_val').textContent = a.toFixed(1) + ' m/s²';
+            document.getElementById('fab_val').textContent = F_AB.toFixed(1) + ' N';
+            document.getElementById('v_val').textContent = v.toFixed(1) + ' m/s';
+            document.getElementById('x_val').textContent = x.toFixed(1) + ' m';
+            
+            // 边界判断
+            if(x * 10 > canvas.width - 300) {
+                isPlaying = false;
+                document.getElementById('playBtn').textContent = '播放';
+            }
+        }
+        
+        // 动画循环
+        let lastTime = 0;
+        function animate(timestamp) {
+            const dt = (timestamp - lastTime) / 1000;
+            lastTime = timestamp;
+            
+            if(isPlaying) {
+                updatePhysics(dt);
+            }
+            draw();
+            requestAnimationFrame(animate);
+        }
+        
+        // 事件监听
+        document.getElementById('playBtn').addEventListener('click', () => {
+            isPlaying = !isPlaying;
+            document.getElementById('playBtn').textContent = isPlaying ? '暂停' : '播放';
+        });
+        
+        document.getElementById('resetBtn').addEventListener('click', () => {
+            isPlaying = false;
+            time = 0;
+            x = 0;
+            document.getElementById('playBtn').textContent = '播放';
+            document.getElementById('v_val').textContent = '0.0 m/s';
+            document.getElementById('x_val').textContent = '0.0 m';
+            draw();
+        });
+        
+        document.getElementById('viewBtn').addEventListener('click', () => {
+            viewMode = viewMode === 'overall' ? 'blockB' : 'overall';
+            document.getElementById('viewBtn').textContent = viewMode === 'overall' ? '切换受力视图(整体)' : '切换受力视图(隔离B)';
+            draw();
+        });
+        
+        document.getElementById('speedSelect').addEventListener('change', (e) => {
+            speed = parseFloat(e.target.value);
+        });
+        
+        // 初始化
+        draw();
+        requestAnimationFrame(animate);
+    </script>
+</body>
+</html>
+```
