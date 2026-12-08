@@ -1,0 +1,286 @@
+## 一、信息确认
+1. 原题：
+已知条件：
+1. 木块质量为\(m\)，重力加速度为\(g\)；
+2. 斜面固定、表面粗糙，初始倾角为\(\theta\)；
+3. 木块初始静止在斜面上；
+4. 斜面倾角\(\theta\)后续缓慢减小，木块全程保持静止。
+求解目标：判断四个关于木块受力的描述的正误，选出正确选项。
+选项：
+A. 静摩擦力大小为\(mg\cos\theta\)
+B. 木块对斜面的压力大小为\(mg\sin\theta\)
+C. 倾角\(\theta\)减小时，静摩擦力逐渐减小
+D. 倾角\(\theta\)减小时，木块对斜面的压力逐渐减小
+
+2. 物理模型：本动画展现斜面上静止木块在斜面倾角缓慢减小过程中的动态共点力平衡过程，木块始终受竖直向下的重力、垂直斜面向上的支持力、沿斜面向上的静摩擦力三个力作用，合外力始终为0，静摩擦力随\(\theta\)减小而减小，支持力随\(\theta\)减小而增大。
+
+3. 动画分镜：
+- 镜头1（0-2s）：初始静止阶段，斜面倾角\(\theta=30^\circ\)，木块静止在斜面上，标注三个力的矢量箭头（重力红色、支持力蓝色、静摩擦力橙色），显示沿斜面和垂直斜面的正交坐标系，实时显示\(f\)、\(N\)、\(\theta\)的数值，展示初始平衡状态；
+- 镜头2（2-12s）：动态变化阶段，斜面倾角\(\theta\)从\(30^\circ\)缓慢减小到\(10^\circ\)，木块始终静止，三个力的箭头长度随\(\theta\)变化实时更新（静摩擦力箭头变短，支持力箭头变长），旁边同步显示核心平衡公式，\(\theta\)、\(f\)、\(N\)数值实时更新；
+- 镜头3（12s后）：角度停止变化，显示题目四个选项及正确答案，标注受力变化规律和各选项正误原因。
+
+## 二、HTML代码
+```html
+<!-- 斜面木块动态平衡_动画.html -->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>斜面木块动态平衡受力分析动画</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen p-4">
+    <div class="max-w-7xl mx-auto">
+        <!-- 标题区 -->
+        <div class="text-center mb-6">
+            <h1 class="text-3xl font-bold text-indigo-800 mb-2">斜面上木块动态平衡受力分析</h1>
+            <p class="text-gray-600">共点力平衡 | 静摩擦力 | 动态变化演示</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- 左侧题目与知识点区 -->
+            <div class="lg:col-span-1 space-y-6">
+                <!-- 原题卡片 -->
+                <div class="bg-white rounded-xl shadow-lg p-6">
+                    <h2 class="text-xl font-semibold text-gray-800 mb-4 border-b pb-2">原题</h2>
+                    <div class="space-y-3 text-gray-700">
+                        <p><strong>已知条件：</strong></p>
+                        <ul class="list-disc pl-5 space-y-1">
+                            <li>木块质量为m，重力加速度为g</li>
+                            <li>斜面固定、表面粗糙，初始倾角为θ</li>
+                            <li>木块初始静止在斜面上</li>
+                            <li>斜面倾角θ缓慢减小，木块全程保持静止</li>
+                        </ul>
+                        <p><strong>判断下列说法正误：</strong></p>
+                        <div class="space-y-2 mt-2">
+                            <p class="p-1 rounded">A. 静摩擦力大小为mgcosθ <span id="resA" class="font-bold"></span></p>
+                            <p class="p-1 rounded">B. 木块对斜面的压力大小为mgsinθ <span id="resB" class="font-bold"></span></p>
+                            <p class="p-1 rounded">C. 倾角θ减小时，静摩擦力逐渐减小 <span id="resC" class="font-bold"></span></p>
+                            <p class="p-1 rounded">D. 倾角θ减小时，木块对斜面的压力逐渐减小 <span id="resD" class="font-bold"></span></p>
+                        </div>
+                        <div class="mt-4 p-3 bg-green-50 rounded-lg border border-green-200">
+                            <p class="font-bold text-green-700">正确答案：C</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 知识点卡片 -->
+                <div class="bg-white rounded-xl shadow-lg p-6">
+                    <h2 class="text-xl font-semibold text-gray-800 mb-4 border-b pb-2">核心知识点</h2>
+                    <div class="space-y-3 text-gray-700">
+                        <div class="p-2 bg-blue-50 rounded">
+                            <p class="font-semibold">共点力平衡条件：</p>
+                            <p>∑F = 0，任意方向合外力为0</p>
+                        </div>
+                        <div class="p-2 bg-blue-50 rounded">
+                            <p class="font-semibold">核心方程：</p>
+                            <p>沿斜面方向：f = mg·sinθ</p>
+                            <p>垂直斜面方向：N = mg·cosθ</p>
+                            <p>木块对斜面压力：N<sub>压</sub> = N = mg·cosθ</p>
+                        </div>
+                        <div class="p-2 bg-blue-50 rounded">
+                            <p class="font-semibold">变化规律：</p>
+                            <p>θ减小 → sinθ减小 → f减小</p>
+                            <p>θ减小 → cosθ增大 → N增大</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 右侧动画与控制区 -->
+            <div class="lg:col-span-2 space-y-4">
+                <!-- 动画画布 -->
+                <div class="bg-white rounded-xl shadow-lg p-4 flex justify-center">
+                    <canvas id="animationCanvas" width="700" height="500" class="border border-gray-200 rounded-lg"></canvas>
+                </div>
+
+                <!-- 控制按钮区 -->
+                <div class="bg-white rounded-xl shadow-lg p-4 flex flex-wrap gap-3 justify-center items-center">
+                    <button id="playBtn" class="px-5 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition">播放</button>
+                    <button id="pauseBtn" class="px-5 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition">暂停</button>
+                    <button id="resetBtn" class="px-5 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition">重置</button>
+                    <div class="flex items-center gap-2">
+                        <label for="speedRange" class="text-gray-700">速度：</label>
+                        <input type="range" id="speedRange" min="0.5" max="2" step="0.5" value="1" class="w-32">
+                        <span id="speedVal" class="text-gray-700">1x</span>
+                    </div>
+                    <div class="ml-4 text-gray-700 font-semibold">
+                        当前θ：<span id="thetaVal">30°</span> | f：<span id="fVal">0.50 mg</span> | N：<span id="nVal">0.87 mg</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('animationCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // 物理参数
+        let theta = 30 * Math.PI / 180; // 初始角度30度
+        const m = 1;
+        const g = 9.8;
+        const scale = 80; // 力的缩放比例
+        let isPlaying = false;
+        let speed = 1;
+        let animationId = null;
+
+        // 木块参数
+        const blockSize = 40;
+        const斜面长度 = 400;
+
+        // 绘制箭头函数
+        function drawArrow(x1, y1, x2, y2, color, label) {
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 3;
+            ctx.stroke();
+
+            // 箭头头部
+            const headLength = 10;
+            const angle = Math.atan2(y2 - y1, x2 - x1);
+            ctx.beginPath();
+            ctx.moveTo(x2, y2);
+            ctx.lineTo(x2 - headLength * Math.cos(angle - Math.PI / 6), y2 - headLength * Math.sin(angle - Math.PI / 6));
+            ctx.lineTo(x2 - headLength * Math.cos(angle + Math.PI / 6), y2 - headLength * Math.sin(angle + Math.PI / 6));
+            ctx.closePath();
+            ctx.fillStyle = color;
+            ctx.fill();
+
+            // 标签
+            ctx.font = 'bold 16px Arial';
+            ctx.fillStyle = color;
+            ctx.fillText(label, x2 + 10 * Math.cos(angle), y2 + 10 * Math.sin(angle));
+        }
+
+        // 绘制场景
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // 绘制斜面
+            const 斜面起点X = 100;
+            const 斜面起点Y = 400;
+            const 斜面终点X = 斜面起点X + 斜面长度 * Math.cos(theta);
+            const 斜面终点Y = 斜面起点Y - 斜面长度 * Math.sin(theta);
+
+            ctx.beginPath();
+            ctx.moveTo(斜面起点X, 斜面起点Y);
+            ctx.lineTo(斜面终点X, 斜面终点Y);
+            ctx.lineTo(斜面起点X, 斜面终点Y);
+            ctx.closePath();
+            ctx.fillStyle = '#e2e8f0';
+            ctx.fill();
+            ctx.strokeStyle = '#94a3b8';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // 绘制木块
+            const blockX = 斜面起点X + 150 * Math.cos(theta) - blockSize * Math.sin(theta) / 2;
+            const blockY = 斜面起点Y - 150 * Math.sin(theta) - blockSize * Math.cos(theta) / 2;
+            ctx.save();
+            ctx.translate(blockX + blockSize/2, blockY + blockSize/2);
+            ctx.rotate(theta);
+            ctx.fillStyle = '#f97316';
+            ctx.fillRect(-blockSize/2, -blockSize/2, blockSize, blockSize);
+            ctx.strokeStyle = '#ea580c';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(-blockSize/2, -blockSize/2, blockSize, blockSize);
+            ctx.restore();
+
+            const cx = blockX + blockSize/2;
+            const cy = blockY + blockSize/2;
+
+            // 绘制重力G 红色
+            const G = m * g;
+            drawArrow(cx, cy, cx, cy + G * scale / 10, '#ef4444', 'G=mg');
+
+            // 绘制支持力N 蓝色
+            const N = G * Math.cos(theta);
+            const nx = cx + N * scale / 10 * Math.sin(theta);
+            const ny = cy - N * scale / 10 * Math.cos(theta);
+            drawArrow(cx, cy, nx, ny, '#3b82f6', 'N');
+
+            // 绘制静摩擦力f 橙色
+            const f = G * Math.sin(theta);
+            const fx = cx + f * scale / 10 * Math.cos(theta);
+            const fy = cy + f * scale / 10 * Math.sin(theta);
+            drawArrow(cx, cy, fx, fy, '#f97316', 'f');
+
+            // 绘制坐标系
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.lineTo(cx + 80 * Math.cos(theta), cy + 80 * Math.sin(theta));
+            ctx.strokeStyle = '#6b7280';
+            ctx.lineWidth = 1;
+            ctx.setLineDash([5, 5]);
+            ctx.stroke();
+            ctx.fillText('x', cx + 85 * Math.cos(theta), cy + 85 * Math.sin(theta));
+
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.lineTo(cx + 80 * Math.sin(theta), cy - 80 * Math.cos(theta));
+            ctx.stroke();
+            ctx.fillText('y', cx + 85 * Math.sin(theta), cy - 85 * Math.cos(theta));
+            ctx.setLineDash([]);
+
+            // 更新数值显示
+            document.getElementById('thetaVal').textContent = Math.round(theta * 180 / Math.PI) + '°';
+            document.getElementById('fVal').textContent = (Math.sin(theta)).toFixed(2) + ' mg';
+            document.getElementById('nVal').textContent = (Math.cos(theta)).toFixed(2) + ' mg';
+        }
+
+        // 动画循环
+        function animate() {
+            if (isPlaying && theta > 10 * Math.PI / 180) {
+                theta -= 0.005 * speed;
+                if (theta < 10 * Math.PI / 180) theta = 10 * Math.PI / 180;
+                draw();
+            }
+            // 显示答案
+            if(theta <= 10 * Math.PI / 180) {
+                document.getElementById('resA').textContent = '❌ 错误，f=mg·sinθ';
+                document.getElementById('resA').className = 'font-bold text-red-600';
+                document.getElementById('resB').textContent = '❌ 错误，N压=mg·cosθ';
+                document.getElementById('resB').className = 'font-bold text-red-600';
+                document.getElementById('resC').textContent = '✅ 正确，θ减小则sinθ减小，f减小';
+                document.getElementById('resC').className = 'font-bold text-green-600';
+                document.getElementById('resD').textContent = '❌ 错误，θ减小则cosθ增大，N压增大';
+                document.getElementById('resD').className = 'font-bold text-red-600';
+            }
+            animationId = requestAnimationFrame(animate);
+        }
+
+        // 事件监听
+        document.getElementById('playBtn').addEventListener('click', () => {
+            isPlaying = true;
+        });
+
+        document.getElementById('pauseBtn').addEventListener('click', () => {
+            isPlaying = false;
+        });
+
+        document.getElementById('resetBtn').addEventListener('click', () => {
+            isPlaying = false;
+            theta = 30 * Math.PI / 180;
+            document.getElementById('resA').textContent = '';
+            document.getElementById('resB').textContent = '';
+            document.getElementById('resC').textContent = '';
+            document.getElementById('resD').textContent = '';
+            draw();
+        });
+
+        document.getElementById('speedRange').addEventListener('input', (e) => {
+            speed = parseFloat(e.target.value);
+            document.getElementById('speedVal').textContent = speed + 'x';
+        });
+
+        // 初始化
+        draw();
+        animate();
+    </script>
+</body>
+</html>
+```
