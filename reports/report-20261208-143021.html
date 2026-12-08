@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>斜面木块动态平衡受力分析</title>
+    <style>
+        body { margin: 0; padding: 20px; background-color: #f5f5f5; display: flex; flex-direction: column; align-items: center; }
+        .control-group { margin-bottom: 12px; }
+        button { padding: 8px 18px; font-size: 16px; margin: 0 6px; cursor: pointer; border-radius: 4px; border: 1px solid #999; }
+        canvas { background-color: #fff; border: 1px solid #aaa; }
+    </style>
+</head>
+<body>
+    <div class="control-group">
+        <button id="playPause">播放</button>
+        <button id="reset">重置</button>
+    </div>
+    <canvas id="animCanvas" width="1280" height="720"></canvas>
+    <script>
+        const canvas = document.getElementById('animCanvas');
+        const ctx = canvas.getContext('2d');
+        const playPauseBtn = document.getElementById('playPause');
+        const resetBtn = document.getElementById('reset');
+
+        // 物理常量
+        const g = 9.8;
+        const m = 1;
+        const mg = m * g;
+        const forceScale = 5;
+        const thetaStart = 30;
+        const thetaEnd = 10;
+        const phase1Duration = 2;
+        const phase2Duration = 6;
+        const totalDuration = phase1Duration + phase2Duration;
+
+        // 动画状态
+        let isPlaying = false;
+        let currentTime = 0;
+        let lastTime = 0;
+        let theta = thetaStart;
+        let f, N, sinTheta, cosTheta;
+
+        function calcPhysicsParams() {
+            sinTheta = Math.sin(theta * Math.PI / 180);
+            cosTheta = Math.cos(theta * Math.PI / 180);
+            f = mg * sinTheta;
+            N = mg * cosTheta;
+        }
+
+        function drawArrow(x1, y1, x2, y2, color, width = 2) {
+            ctx.beginPath();
+            ctx.strokeStyle = color;
+            ctx.lineWidth = width;
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.stroke();
+
+            const angle = Math.atan2(y2 - y1, x2 - x1);
+            const headLen = 10;
+            ctx.beginPath();
+            ctx.moveTo(x2, y2);
+            ctx.lineTo(x2 - headLen * Math.cos(angle - Math.PI/6), y2 - headLen * Math.sin(angle - Math.PI/6));
+            ctx.lineTo(x2 - headLen * Math.cos(angle + Math.PI/6), y2 - headLen * Math.sin(angle + Math.PI/6));
+            ctx.closePath();
+            ctx.fillStyle = color;
+            ctx.fill();
+        }
+
+        function drawScene() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            calcPhysicsParams();
+
+            // 绘制斜面
+            const slopeBottomX = 120;
+            const slopeBottomY = 520;
+            const slopeLen = 550;
+            const slopeTopX = slopeBottomX + slopeLen * cosTheta;
+            const slopeTopY = slopeBottomY - slopeLen * sinTheta;
+            ctx.beginPath();
+            ctx.moveTo(slopeBottomX, slopeBottomY);
+            ctx.lineTo(slopeTopX, slopeTopY);
+            ctx.lineTo(slopeTopX, slopeBottomY);
+            ctx.closePath();
+            ctx.fillStyle = '#e0e0e0';
+            ctx.fill();
+            ctx.strokeStyle = '#333';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // 标注倾角θ
+            ctx.beginPath();
+            ctx.arc(slopeBottomX, slopeBottomY, 35, -theta * Math.PI / 180, 0);
+            ctx.stroke();
+            ctx.font = '22px Arial';
+            ctx.fillStyle = '#000';
+            ctx.fillText('θ', slopeBottomX + 40, slopeBottomY - 12);
+
+            // 绘制木块
+            const blockDist = 220;
+            const blockCenterX = slopeBottomX + blockDist * cosTheta;
+            const blockCenterY = slopeBottomY - blockDist * sinTheta;
+            const blockSize = 42;
+            ctx.save();
+            ctx.translate(blockCenterX, blockCenterY);
+            ctx.rotate(-theta * Math.PI / 180);
+            ctx.fillStyle = '#a0522d';
+            ctx.fillRect(-blockSize/2, -blockSize/2, blockSize, blockSize);
+            ctx.strokeStyle = '#333';
+            ctx.strokeRect(-blockSize/2, -blockSize/2, blockSize, blockSize);
+            ctx.restore();
+
+            // 绘制重力 黑色
+            drawArrow(blockCenterX, blockCenterY, blockCenterX, blockCenterY + mg * forceScale, '#000', 3);
+            ctx.fillText('mg', blockCenterX + 8, blockCenterY + mg * forceScale / 2);
+
+            // 绘制支持力 橙色
+            const NX = blockCenterX - sinTheta * N * forceScale;
+            const NY = blockCenterY - cosTheta * N * forceScale;
+            drawArrow(blockCenterX, blockCenterY, NX, NY, '#ff8c00', 3);
+            ctx.fillText('N', NX - 18, NY - 6);
+
+            // 绘制静摩擦力 蓝色
+            const fX = blockCenterX - cosTheta * f * forceScale;
+            const fY = blockCenterY + sinTheta * f * forceScale;
+            drawArrow(blockCenterX, blockCenterY, fX, fY, '#0066ff', 3);
+            ctx.fillText('f', fX - 18, fY + 6);
+
+            // 绘制重力分力 灰色虚线
+            ctx.setLineDash([6, 4]);
+            // G1 沿斜面向下
+            const G1X = blockCenterX + cosTheta * f * forceScale;
+            const G1Y = blockCenterY - sinTheta * f * forceScale;
+            drawArrow(blockCenterX, blockCenterY, G1X, G1Y, '#777', 2);
+            ctx.fillText('G₁=mg·sinθ', G1X + 8, G1Y - 6);
+            // G2 垂直斜面向下
+            const G2X = blockCenterX + sinTheta * N * forceScale;
+            const G2Y = blockCenterY + cosTheta * N * forceScale;
+            drawArrow(blockCenterX, blockCenterY, G2X, G2Y, '#777', 2);
+            ctx.fillText('G₂=mg·cosθ', G2X + 8, G2Y + 16);
+            ctx.setLineDash([]);
+
+            // 绘制参数面板
+            ctx.font = '20px Arial';
+            ctx.fillStyle = '#222';
+            ctx.fillText('实时物理量', 900, 60);
+            ctx.fillText(`时间 t = ${currentTime.toFixed(2)} s`, 900, 100);
+            ctx.fillText(`倾角 θ = ${theta.toFixed(1)} °`, 900, 140);
+            ctx.fillText(`sinθ = ${sinTheta.toFixed(3)}`, 900, 180);
+            ctx.fillText(`cosθ = ${cosTheta.toFixed(3)}`, 900, 220);
+            ctx.fillText(`静摩擦力 f = ${f.toFixed(2)} N`, 900, 260);
+            ctx.fillText(`支持力 N = ${N.toFixed(2)} N`, 900, 300);
+
+            // 变化规律提示
+            ctx.fillText('变化规律：', 900, 360);
+            if (currentTime > phase1Duration && currentTime < totalDuration) {
+                ctx.fillStyle = '#d00';
+                ctx.fillText('θ减小 → sinθ减小 → f减小', 900, 400);
+                ctx.fillText('θ减小 → cosθ增大 → N增大', 900, 440);
+            } else {
+                ctx.fillStyle = '#222';
+                ctx.fillText('f 与 sinθ 成正比', 900, 400);
+                ctx.fillText('N 与 cosθ 成正比', 900, 440);
+            }
+
+            // 选项判断
+            ctx.fillStyle = '#222';
+            ctx.fillText('选项判断：', 900, 500);
+            ctx.fillText('A. 摩擦力大小为 mg·cosθ ❌', 900, 540);
+            ctx.fillText('B. 木块对斜面压力为 mg·sinθ ❌', 900, 580);
+            ctx.fillText('C. θ减小，摩擦力减小 ✅', 900, 620);
+            ctx.fillText('D. θ减小，压力减小 ❌', 900, 660);
+        }
+
+        function animate(timestamp) {
+            if (!isPlaying) return;
+            const delta = (timestamp - lastTime) / 1000;
+            lastTime = timestamp;
+            currentTime += delta;
+
+            if (currentTime < phase1Duration) {
+                theta = thetaStart;
+            } else if (currentTime < totalDuration) {
+                const ratio = (currentTime - phase1Duration) / phase2Duration;
+                theta = thetaStart - ratio * (thetaStart - thetaEnd);
+            } else {
+                theta = thetaEnd;
+                isPlaying = false;
+                playPauseBtn.textContent = '播放';
+            }
+
+            drawScene();
+            requestAnimationFrame(animate);
+        }
+
+        playPauseBtn.addEventListener('click', () => {
+            if (isPlaying) {
+                isPlaying = false;
+                playPauseBtn.textContent = '播放';
+            } else {
+                isPlaying = true;
+                playPauseBtn.textContent = '暂停';
+                lastTime = performance.now();
+                requestAnimationFrame(animate);
+            }
+        });
+
+        resetBtn.addEventListener('click', () => {
+            isPlaying = false;
+            playPauseBtn.textContent = '播放';
+            currentTime = 0;
+            theta = thetaStart;
+            drawScene();
+        });
+
+        drawScene();
+    </script>
+</body>
+</html>
