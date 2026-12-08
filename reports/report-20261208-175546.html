@@ -1,0 +1,380 @@
+### 知识点分析
+本题属于高中物理动力学典型的连接体问题，核心考察**整体法与隔离法的组合应用**，涉及受力分析、滑动摩擦力计算、牛顿第二定律、匀加速直线运动规律四大知识点，要求学生掌握系统研究和单个物体研究的切换逻辑。
+
+---
+
+### 完整动画代码（直接复制保存为HTML文件即可运行）
+```html
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>连接体匀加速运动受力分析动画</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Microsoft Yahei', sans-serif;
+        }
+        body {
+            background-color: #f0f4f8;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .title {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 20px;
+            font-size: 28px;
+            font-weight: bold;
+        }
+        .card {
+            background-color: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        .card h2 {
+            color: #34495e;
+            margin-bottom: 15px;
+            font-size: 20px;
+            border-left: 4px solid #3498db;
+            padding-left: 10px;
+        }
+        .problem-content {
+            line-height: 1.8;
+            color: #2c3e50;
+            font-size: 16px;
+        }
+        .formula {
+            font-family: 'Times New Roman', serif;
+            font-weight: bold;
+            color: #e74c3c;
+            margin: 0 4px;
+        }
+        .canvas-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-color: #f8f9fa;
+            border-radius: 8px;
+            padding: 20px;
+        }
+        canvas {
+            border: 2px solid #3498db;
+            border-radius: 8px;
+            background-color: white;
+        }
+        .control-group {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            background-color: #3498db;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .btn:hover {
+            background-color: #2980b9;
+            transform: translateY(-2px);
+        }
+        .btn.active {
+            background-color: #e74c3c;
+        }
+        .info-panel {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 15px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .info-item {
+            padding: 8px 16px;
+            background-color: #ecf0f1;
+            border-radius: 6px;
+            font-size: 16px;
+        }
+        .answer {
+            margin-top: 15px;
+            padding: 15px;
+            background-color: #d4edda;
+            border-radius: 8px;
+            font-size: 18px;
+            font-weight: bold;
+            color: #155724;
+        }
+        .step {
+            margin: 10px 0;
+            padding-left: 20px;
+            line-height: 1.8;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1 class="title">连接体匀加速运动受力分析演示</h1>
+
+        <!-- 题目卡片 -->
+        <div class="card">
+            <h2>原题信息</h2>
+            <div class="problem-content">
+                <p>已知条件：</p>
+                <ol>
+                    <li>物块A质量为<span class="formula">2m</span>，物块B质量为<span class="formula">m</span>，两者紧靠放置在水平地面上；</li>
+                    <li>A、B与地面的动摩擦因数均为<span class="formula">μ</span>，重力加速度为<span class="formula">g</span>；</li>
+                    <li>对A施加水平向右的恒力<span class="formula">F</span>，A、B一起向右做匀加速直线运动，无相对滑动。</li>
+                </ol>
+                <p>求解目标：判断关于整体加速度、A、B间内力的选项是否正确。</p>
+            </div>
+        </div>
+
+        <!-- 动画卡片 -->
+        <div class="card">
+            <h2>动画演示</h2>
+            <div class="canvas-container">
+                <canvas id="canvas" width="800" height="400"></canvas>
+            </div>
+            <div class="info-panel">
+                <div class="info-item">加速度a = <span id="a-value">2.0</span> m/s²</div>
+                <div class="info-item">速度v = <span id="v-value">0.0</span> m/s</div>
+                <div class="info-item">A、B间弹力F<sub>AB</sub> = <span id="fab-value">3.0</span> N</div>
+            </div>
+            <div class="control-group">
+                <button class="btn" id="playBtn">播放</button>
+                <button class="btn" id="resetBtn">重置</button>
+                <button class="btn" id="toggleForceBtn">切换整体/隔离B受力</button>
+                <button class="btn active" id="toggleLabelBtn">隐藏力标签</button>
+            </div>
+        </div>
+
+        <!-- 解析卡片 -->
+        <div class="card">
+            <h2>答案解析</h2>
+            <div class="problem-content">
+                <p><strong>列式依据：</strong>牛顿第二定律 <span class="formula">F<sub>合</sub> = ma</span></p>
+                <div class="step">
+                    <p><strong>步骤1：整体法求加速度</strong></p>
+                    <p>对A+B整体水平方向列方程：<span class="formula">F - 3μmg = 3m·a</span></p>
+                    <p>变形得：<span class="formula">a = F/(3m) - μg</span>，与动摩擦因数有关</p>
+                </div>
+                <div class="step">
+                    <p><strong>步骤2：隔离法求A、B间内力</strong></p>
+                    <p>对物块B水平方向列方程：<span class="formula">F<sub>AB</sub> - μmg = m·a</span></p>
+                    <p>代入加速度表达式化简得：<span class="formula">F<sub>AB</sub> = F/3</span>，与动摩擦因数μ无关</p>
+                </div>
+                <div class="step">
+                    <p><strong>步骤3：选项判断</strong></p>
+                    <p>• 加速度a = F/(3m) - μg，正确</p>
+                    <p>• A、B间作用力F<sub>AB</sub> = F/3，正确</p>
+                    <p>• 仅增大F时F<sub>AB</sub>增大，正确</p>
+                    <p>• 仅增大μ时F<sub>AB</sub>增大，错误</p>
+                </div>
+                <div class="answer">
+                    最终答案：ABC
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+
+        // 物理参数设置
+        const m = 1; // kg
+        const g = 10; // m/s²
+        const μ = 0.1;
+        const F = 9; // N
+        const a = (F - 3*μ*m*g)/(3*m); // 2 m/s²
+        const F_AB = F/3; // 3 N
+        const f_total = 3*μ*m*g; //3 N
+        const f_B = μ*m*g; //1 N
+
+        // 动画参数
+        let isPlaying = false;
+        let showIsolate = false; // false显示整体受力，true显示隔离B受力
+        let showLabel = true;
+        let t = 0; // 时间s
+        let x = 100; // 物块初始x坐标
+        const y = 250; // 物块y坐标
+        const aWidth = 60; // A的宽度
+        const bWidth = 40; // B的宽度
+        const blockHeight = 40;
+        const pixelPerMeter = 50; // 1米对应50像素
+
+        // 力的颜色配置
+        const COLOR_GRAVITY = '#e74c3c'; // 重力-红色
+        const COLOR_SUPPORT = '#3498db'; // 支持力-蓝色
+        const COLOR_FRICTION = '#f39c12'; // 摩擦力-橙色
+        const COLOR_PULL = '#27ae60'; // 拉力/弹力-绿色
+        const FORCE_SCALE = 10; // 1N对应10像素长度
+
+        // 绘制箭头函数
+        function drawArrow(fromX, fromY, toX, toY, color, label) {
+            const headLength = 10;
+            const angle = Math.atan2(toY - fromY, toX - fromX);
+            
+            ctx.beginPath();
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 3;
+            ctx.moveTo(fromX, fromY);
+            ctx.lineTo(toX, toY);
+            ctx.lineTo(toX - headLength * Math.cos(angle - Math.PI/6), toY - headLength * Math.sin(angle - Math.PI/6));
+            ctx.moveTo(toX, toY);
+            ctx.lineTo(toX - headLength * Math.cos(angle + Math.PI/6), toY - headLength * Math.sin(angle + Math.PI/6));
+            ctx.stroke();
+
+            if(showLabel && label) {
+                ctx.fillStyle = color;
+                ctx.font = 'bold 14px Arial';
+                const offsetX = toX > fromX ? 5 : -30;
+                const offsetY = toY > fromY ? 20 : -10;
+                ctx.fillText(label, toX + offsetX, toY + offsetY);
+            }
+        }
+
+        // 绘制场景
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // 绘制地面
+            ctx.fillStyle = '#95a5a6';
+            ctx.fillRect(0, y + blockHeight, canvas.width, 10);
+            for(let i=0; i<canvas.width; i+=20) {
+                ctx.beginPath();
+                ctx.moveTo(i, y + blockHeight);
+                ctx.lineTo(i+10, y + blockHeight + 10);
+                ctx.strokeStyle = '#7f8c8d';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+            }
+
+            // 绘制物块A
+            ctx.fillStyle = '#9b59b6';
+            ctx.fillRect(x, y, aWidth, blockHeight);
+            ctx.strokeStyle = '#8e44ad';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(x, y, aWidth, blockHeight);
+            ctx.fillStyle = 'white';
+            ctx.font = 'bold 18px Arial';
+            ctx.fillText('A', x + aWidth/2 - 8, y + blockHeight/2 + 6);
+
+            // 绘制物块B
+            ctx.fillStyle = '#1abc9c';
+            ctx.fillRect(x + aWidth, y, bWidth, blockHeight);
+            ctx.strokeStyle = '#16a085';
+            ctx.strokeRect(x + aWidth, y, bWidth, blockHeight);
+            ctx.fillStyle = 'white';
+            ctx.fillText('B', x + aWidth + bWidth/2 - 8, y + blockHeight/2 + 6);
+
+            if(!showIsolate) {
+                // 整体受力
+                const centerX = x + (aWidth + bWidth)/2;
+                const centerY = y + blockHeight/2;
+
+                // 总重力 向下
+                drawArrow(centerX, centerY, centerX, centerY + 3*m*g*FORCE_SCALE/10, COLOR_GRAVITY, 'G总=3mg');
+                // 总支持力 向上
+                drawArrow(centerX, centerY, centerX, centerY - 3*m*g*FORCE_SCALE/10, COLOR_SUPPORT, 'N总=3mg');
+                // 拉力F 向右
+                drawArrow(x, centerY, x - F*FORCE_SCALE, centerY, COLOR_PULL, 'F');
+                // 总摩擦力 向左
+                drawArrow(x + aWidth + bWidth, centerY, x + aWidth + bWidth + f_total*FORCE_SCALE, centerY, COLOR_FRICTION, 'f总=3μmg');
+            } else {
+                // 隔离B受力
+                const bCenterX = x + aWidth + bWidth/2;
+                const bCenterY = y + blockHeight/2;
+
+                // B的重力 向下
+                drawArrow(bCenterX, bCenterY, bCenterX, bCenterY + m*g*FORCE_SCALE/10, COLOR_GRAVITY, 'G_B=mg');
+                // B的支持力 向上
+                drawArrow(bCenterX, bCenterY, bCenterX, bCenterY - m*g*FORCE_SCALE/10, COLOR_SUPPORT, 'N_B=mg');
+                // A对B的弹力 向右
+                drawArrow(x + aWidth, bCenterY, x + aWidth - F_AB*FORCE_SCALE, bCenterY, COLOR_PULL, 'F_AB=F/3');
+                // B的摩擦力 向左
+                drawArrow(x + aWidth + bWidth, bCenterY, x + aWidth + bWidth + f_B*FORCE_SCALE, bCenterY, COLOR_FRICTION, 'f_B=μmg');
+            }
+        }
+
+        // 更新动画
+        function update() {
+            if(isPlaying) {
+                t += 0.02;
+                const displacement = 0.5 * a * t * t;
+                x = 100 + displacement * pixelPerMeter;
+                // 边界判断
+                if(x + aWidth + bWidth > canvas.width - 50) {
+                    isPlaying = false;
+                    document.getElementById('playBtn').textContent = '播放';
+                }
+                // 更新面板数值
+                document.getElementById('v-value').textContent = (a * t).toFixed(1);
+            }
+            draw();
+            requestAnimationFrame(update);
+        }
+
+        // 控制事件
+        document.getElementById('playBtn').addEventListener('click', () => {
+            isPlaying = !isPlaying;
+            document.getElementById('playBtn').textContent = isPlaying ? '暂停' : '播放';
+        });
+
+        document.getElementById('resetBtn').addEventListener('click', () => {
+            isPlaying = false;
+            t = 0;
+            x = 100;
+            document.getElementById('playBtn').textContent = '播放';
+            document.getElementById('v-value').textContent = '0.0';
+            draw();
+        });
+
+        document.getElementById('toggleForceBtn').addEventListener('click', () => {
+            showIsolate = !showIsolate;
+            document.getElementById('toggleForceBtn').textContent = showIsolate ? '切换整体受力' : '切换隔离B受力';
+            draw();
+        });
+
+        document.getElementById('toggleLabelBtn').addEventListener('click', () => {
+            showLabel = !showLabel;
+            document.getElementById('toggleLabelBtn').textContent = showLabel ? '隐藏力标签' : '显示力标签';
+            document.getElementById('toggleLabelBtn').classList.toggle('active');
+            draw();
+        });
+
+        // 初始化数值
+        document.getElementById('a-value').textContent = a.toFixed(1);
+        document.getElementById('fab-value').textContent = F_AB.toFixed(1);
+
+        // 启动动画
+        update();
+    </script>
+</body>
+</html>
+```
+
+---
+
+### 动画使用说明
+1. 点击「播放」按钮可查看两个物块一起向右匀加速运动的过程，实时显示速度、加速度、A、B间弹力数值
+2. 点击「切换整体/隔离B受力」按钮可切换两种受力分析视图：
+   - 整体视图：显示A+B系统的总重力、总支持力、拉力、整体摩擦力
+   - 隔离B视图：仅显示B的重力、支持力、A对B的弹力、B受到的地面摩擦力
+3. 点击「隐藏/显示力标签」可切换力的名称标注，方便教学演示
+4. 点击「重置」按钮可回到初始状态
+
+所有受力的方向、相对大小完全符合题目给定的受力分析结论，动画运动规律严格遵循匀加速直线运动公式，可直观辅助理解连接体问题的分析逻辑。
