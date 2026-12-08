@@ -1,0 +1,245 @@
+## 一、信息确认
+1. 原题：已知条件：①木块质量为m，重力加速度为g；②斜面固定、倾角为θ、接触面粗糙；③木块初始静止在斜面上；④后续斜面倾角θ缓慢减小，过程中木块始终保持静止。求解目标：判断四个关于木块受力的说法的正误。
+2. 物理模型：本动画展现倾角缓慢减小的斜面上静止木块的动态共点力平衡过程，直观展示重力、支持力、静摩擦力三个力的方向和大小随倾角变化的规律，验证共点力平衡条件及各力的计算公式。
+3. 动画分镜：
+- 初始阶段（0-3s）：斜面倾角固定为30°，木块静止在斜面上，清晰标注三个力的矢量（重力红色、支持力蓝色、静摩擦力橙色），显示核心平衡方程，介绍各力的性质；
+- 动态调整阶段（3-13s）：斜面倾角从30°缓慢减小至0°，过程中实时更新支持力、静摩擦力的大小和方向，同步显示当前θ值、sinθ、cosθ数值，以及f=mg sinθ、N=mg cosθ的实时计算结果；
+- 结束阶段（13s后）：停在θ=0°的水平状态，显示各力最终值，突出正确结论C选项。
+- 支持播放/暂停、重置、0.5-2倍速度调节功能，方便教学演示。
+
+## 二、HTML代码
+```html
+<!-- 文件名：斜面木块受力平衡_动画.html -->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>斜面木块受力平衡动态演示</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen p-5">
+    <div class="max-w-7xl mx-auto">
+        <h1 class="text-3xl font-bold text-center text-indigo-700 mb-6 drop-shadow-sm">斜面上静止木块受力平衡动态演示</h1>
+        
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+            <div class="bg-white rounded-xl p-5 shadow-lg">
+                <h2 class="text-xl font-semibold text-indigo-600 mb-3 border-b pb-2">原题</h2>
+                <p class="mb-2 text-gray-700">已知条件：</p>
+                <ul class="list-disc pl-5 mb-3 text-gray-700">
+                    <li>木块质量为m，重力加速度为g</li>
+                    <li>斜面固定、倾角为θ、接触面粗糙</li>
+                    <li>木块初始静止在斜面上</li>
+                    <li>后续斜面倾角θ缓慢减小，过程中木块始终保持静止</li>
+                </ul>
+                <p class="text-gray-700">求解目标：判断四个关于木块受力的说法的正误</p>
+            </div>
+            
+            <div class="bg-white rounded-xl p-5 shadow-lg">
+                <h2 class="text-xl font-semibold text-indigo-600 mb-3 border-b pb-2">核心知识点</h2>
+                <div class="space-y-2 text-gray-700">
+                    <p>1. 共点力平衡条件：<strong>F<sub>合</sub> = 0</strong></p>
+                    <p>2. 核心方程：</p>
+                    <ul class="list-disc pl-5">
+                        <li>沿斜面方向平衡：<strong>f = mg sinθ</strong></li>
+                        <li>垂直斜面方向平衡：<strong>N = mg cosθ</strong></li>
+                        <li>木块对斜面压力：<strong>N' = N = mg cosθ</strong></li>
+                    </ul>
+                    <p>3. 变化规律：θ减小时，sinθ减小、cosθ增大，因此f减小、N增大</p>
+                </div>
+            </div>
+            
+            <div class="bg-white rounded-xl p-5 shadow-lg">
+                <h2 class="text-xl font-semibold text-indigo-600 mb-3 border-b pb-2">答案解析</h2>
+                <ul class="space-y-2 text-gray-700">
+                    <li>❌ A错误：摩擦力大小为mg sinθ，而非mg cosθ</li>
+                    <li>❌ B错误：木块对斜面的压力大小为mg cosθ，而非mg sinθ</li>
+                    <li>✅ C正确：θ减小则sinθ减小，因此f=mg sinθ随之减小</li>
+                    <li>❌ D错误：θ减小则cosθ增大，因此N'=mg cosθ随之增大</li>
+                    <li class="font-bold text-green-600 mt-2">正确答案：C</li>
+                </ul>
+            </div>
+        </div>
+        
+        <div class="bg-white rounded-xl p-6 shadow-lg mb-6">
+            <canvas id="animationCanvas" width="900" height="500" class="mx-auto border border-gray-200 rounded-lg bg-gray-50"></canvas>
+            
+            <div class="flex flex-wrap justify-center gap-4 mt-6">
+                <button id="playBtn" class="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition">播放</button>
+                <button id="pauseBtn" class="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition">暂停</button>
+                <button id="resetBtn" class="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition">重置</button>
+                <div class="flex items-center gap-2">
+                    <label class="text-gray-700 font-medium">速度：</label>
+                    <input type="range" id="speedRange" min="0.5" max="2" step="0.5" value="1" class="w-32">
+                    <span id="speedValue" class="text-gray-700">1x</span>
+                </div>
+            </div>
+            
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6 text-center">
+                <div class="bg-blue-50 p-3 rounded-lg">
+                    <p class="text-gray-600 text-sm">当前倾角θ</p>
+                    <p id="thetaValue" class="text-xl font-bold text-indigo-600">30°</p>
+                </div>
+                <div class="bg-blue-50 p-3 rounded-lg">
+                    <p class="text-gray-600 text-sm">静摩擦力f</p>
+                    <p id="fValue" class="text-xl font-bold text-orange-600">0.50 mg</p>
+                </div>
+                <div class="bg-blue-50 p-3 rounded-lg">
+                    <p class="text-gray-600 text-sm">支持力N</p>
+                    <p id="nValue" class="text-xl font-bold text-blue-600">0.87 mg</p>
+                </div>
+                <div class="bg-blue-50 p-3 rounded-lg">
+                    <p class="text-gray-600 text-sm">重力G</p>
+                    <p class="text-xl font-bold text-red-600">1.00 mg</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="flex justify-center gap-8 mb-4">
+            <div class="flex items-center gap-2">
+                <div class="w-5 h-1 bg-red-500"></div>
+                <span class="text-gray-700">重力G (mg，竖直向下)</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <div class="w-5 h-1 bg-blue-500"></div>
+                <span class="text-gray-700">支持力N (垂直斜面向上)</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <div class="w-5 h-1 bg-orange-500"></div>
+                <span class="text-gray-700">静摩擦力f (沿斜面向上)</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('animationCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        let theta = 30 * Math.PI / 180;
+        let isPlaying = false;
+        let speed = 1;
+        let animationId = null;
+        
+        const blockSize = 40;
+        const slopeLength = 400;
+        const originX = 250;
+        const originY = 400;
+        const forceScale = 120;
+        
+        function drawArrow(fromX, fromY, toX, toY, color) {
+            ctx.beginPath();
+            ctx.moveTo(fromX, fromY);
+            ctx.lineTo(toX, toY);
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 3;
+            ctx.stroke();
+            
+            const angle = Math.atan2(toY - fromY, toX - fromX);
+            const arrowLength = 10;
+            ctx.beginPath();
+            ctx.moveTo(toX, toY);
+            ctx.lineTo(toX - arrowLength * Math.cos(angle - Math.PI/6), toY - arrowLength * Math.sin(angle - Math.PI/6));
+            ctx.lineTo(toX - arrowLength * Math.cos(angle + Math.PI/6), toY - arrowLength * Math.sin(angle + Math.PI/6));
+            ctx.closePath();
+            ctx.fillStyle = color;
+            ctx.fill();
+        }
+        
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            const slopeEndX = originX + slopeLength * Math.cos(theta);
+            const slopeEndY = originY - slopeLength * Math.sin(theta);
+            
+            ctx.beginPath();
+            ctx.moveTo(originX, originY);
+            ctx.lineTo(slopeEndX, slopeEndY);
+            ctx.lineTo(originX, slopeEndY);
+            ctx.closePath();
+            ctx.fillStyle = '#e0e7ff';
+            ctx.fill();
+            ctx.strokeStyle = '#4f46e5';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            
+            const blockCenterX = originX + slopeLength/3 * Math.cos(theta) - blockSize/2 * Math.sin(theta);
+            const blockCenterY = originY - slopeLength/3 * Math.sin(theta) - blockSize/2 * Math.cos(theta);
+            
+            ctx.save();
+            ctx.translate(blockCenterX, blockCenterY);
+            ctx.rotate(-theta);
+            ctx.fillStyle = '#f59e0b';
+            ctx.fillRect(-blockSize/2, -blockSize/2, blockSize, blockSize);
+            ctx.strokeStyle = '#d97706';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(-blockSize/2, -blockSize/2, blockSize, blockSize);
+            ctx.restore();
+            
+            drawArrow(blockCenterX, blockCenterY, blockCenterX, blockCenterY + forceScale, '#ef4444');
+            ctx.fillStyle = '#ef4444';
+            ctx.font = 'bold 16px Arial';
+            ctx.fillText('G = mg', blockCenterX + 10, blockCenterY + forceScale/2);
+            
+            const nX = blockCenterX + forceScale * Math.cos(theta - Math.PI/2) * Math.cos(theta);
+            const nY = blockCenterY - forceScale * Math.cos(theta - Math.PI/2) * Math.sin(theta);
+            drawArrow(blockCenterX, blockCenterY, nX, nY, '#3b82f6');
+            ctx.fillStyle = '#3b82f6';
+            ctx.fillText(`N = ${(Math.cos(theta)).toFixed(2)} mg`, nX + 10, nY);
+            
+            const fX = blockCenterX + forceScale * Math.sin(theta) * Math.cos(theta);
+            const fY = blockCenterY - forceScale * Math.sin(theta) * Math.sin(theta);
+            drawArrow(blockCenterX, blockCenterY, fX, fY, '#f97316');
+            ctx.fillStyle = '#f97316';
+            ctx.fillText(`f = ${(Math.sin(theta)).toFixed(2)} mg`, fX + 10, fY - 10);
+            
+            ctx.beginPath();
+            ctx.arc(originX, originY, 30, -theta, 0);
+            ctx.strokeStyle = '#6b7280';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.fillStyle = '#6b7280';
+            ctx.font = '16px Arial';
+            ctx.fillText('θ', originX + 35, originY - 10);
+        }
+        
+        function animate() {
+            if (isPlaying && theta > 0) {
+                theta -= 0.005 * speed;
+                if (theta < 0) theta = 0;
+                
+                document.getElementById('thetaValue').textContent = `${Math.round(theta * 180 / Math.PI)}°`;
+                document.getElementById('fValue').textContent = `${(Math.sin(theta)).toFixed(2)} mg`;
+                document.getElementById('nValue').textContent = `${(Math.cos(theta)).toFixed(2)} mg`;
+            }
+            draw();
+            animationId = requestAnimationFrame(animate);
+        }
+        
+        document.getElementById('playBtn').addEventListener('click', () => {
+            isPlaying = true;
+        });
+        
+        document.getElementById('pauseBtn').addEventListener('click', () => {
+            isPlaying = false;
+        });
+        
+        document.getElementById('resetBtn').addEventListener('click', () => {
+            isPlaying = false;
+            theta = 30 * Math.PI / 180;
+            document.getElementById('thetaValue').textContent = '30°';
+            document.getElementById('fValue').textContent = '0.50 mg';
+            document.getElementById('nValue').textContent = '0.87 mg';
+            draw();
+        });
+        
+        document.getElementById('speedRange').addEventListener('input', (e) => {
+            speed = parseFloat(e.target.value);
+            document.getElementById('speedValue').textContent = `${speed}x`;
+        });
+        
+        draw();
+        animate();
+    </script>
+</body>
+</html>
+```
