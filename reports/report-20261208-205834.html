@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>水平面连接体受力分析动画</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+        body {
+            display: flex;
+            width: 100vw;
+            height: 100vh;
+        }
+        .console {
+            width: 320px;
+            background: #fff;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.1);
+            padding: 20px;
+            overflow-y: auto;
+        }
+        .console h3 {
+            margin: 15px 0 10px;
+            color: #333;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 5px;
+        }
+        .info-item {
+            margin: 8px 0;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+        .data-panel {
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 8px;
+            margin: 15px 0;
+        }
+        .data-item {
+            margin: 5px 0;
+            font-size: 16px;
+        }
+        .highlight {
+            color: #ff0000;
+            font-weight: bold;
+            font-size: 24px;
+        }
+        .control-btn {
+            width: 30%;
+            padding: 8px;
+            margin: 5px 1%;
+            border: none;
+            border-radius: 4px;
+            background: #007bff;
+            color: #fff;
+            cursor: pointer;
+        }
+        .control-btn:hover {
+            background: #0056b3;
+        }
+        .slider-group {
+            margin: 15px 0;
+        }
+        .slider-item {
+            margin: 10px 0;
+        }
+        .slider-item label {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 14px;
+        }
+        .slider-item input {
+            width: 100%;
+        }
+        .main {
+            flex: 1;
+            background: #f4f6f9;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        canvas {
+            background: #fff;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        .answer-label {
+            position: absolute;
+            top: 30px;
+            right: 50px;
+            font-size: 30px;
+            font-weight: bold;
+            color: #ffcc00;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="console">
+        <h2>水平面连接体问题</h2>
+        <h3>已知条件</h3>
+        <div class="info-item">1. 物块A质量：2<i>m</i></div>
+        <div class="info-item">2. 物块B质量：<i>m</i></div>
+        <div class="info-item">3. 动摩擦因数：μ</div>
+        <div class="info-item">4. 水平拉力：<i>F</i> 向右拉A，A、B无相对滑动</div>
+        <h3>求解目标</h3>
+        <div class="info-item">判断加速度、A、B间作用力选项正误</div>
+
+        <h3>实时数据面板</h3>
+        <div class="data-panel">
+            <div class="data-item">时间 t = <span id="t">0.00</span> s</div>
+            <div class="data-item">加速度 a = <span id="a">0.00</span> m/s²</div>
+            <div class="data-item">总摩擦力 f<sub>总</sub> = <span id="f_total">0.00</span> N</div>
+            <div class="data-item">A对B作用力 F<sub>AB</sub> = <span id="f_ab">0.00</span> N</div>
+            <div class="data-item">速度 v = <span id="v">0.00</span> m/s</div>
+        </div>
+
+        <h3>交互控制</h3>
+        <button class="control-btn" id="playBtn">播放</button>
+        <button class="control-btn" id="pauseBtn">暂停</button>
+        <button class="control-btn" id="resetBtn">重置</button>
+
+        <h3>参数调整</h3>
+        <div class="slider-group">
+            <div class="slider-item">
+                <label>拉力 F = <span id="f_val">10</span> N</label>
+                <input type="range" id="f_slider" min="1" max="30" value="10" step="1">
+            </div>
+            <div class="slider-item">
+                <label>质量 m = <span id="m_val">1</span> kg</label>
+                <input type="range" id="m_slider" min="0.5" max="3" value="1" step="0.5">
+            </div>
+            <div class="slider-item">
+                <label>动摩擦因数 μ = <span id="mu_val">0.1</span></label>
+                <input type="range" id="mu_slider" min="0" max="0.5" value="0.1" step="0.01">
+            </div>
+        </div>
+
+        <h3>核心结论</h3>
+        <div class="info-item"><i>a</i> = <i>F</i>/(3<i>m</i>) - μ<i>g</i></div>
+        <div class="info-item"><i>F</i><sub>AB</sub> = <i>F</i>/3</div>
+        <div class="info-item">正确选项：<span style="color: red; font-weight: bold;">ABC</span></div>
+    </div>
+    <div class="main">
+        <canvas id="myCanvas" width="800" height="600"></canvas>
+        <div class="answer-label" id="answerLabel">正确选项：ABC</div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('myCanvas');
+        const ctx = canvas.getContext('2d');
+        const answerLabel = document.getElementById('answerLabel');
+
+        // 坐标映射引擎
+        const originX = 100;
+        const originY = 500;
+        const PIXELS_PER_METER = 30;
+        const PIXELS_PER_NEWTON = 20;
+        function toCanvas(physX, physY) {
+            return { x: originX + physX * PIXELS_PER_METER, y: originY - physY * PIXELS_PER_METER };
+        }
+
+        // 矢量绘图引擎
+        function drawForceVector(ctx, startPhysX, startPhysY, endPhysX, endPhysY, color, label, value) {
+            const start = toCanvas(startPhysX, startPhysY);
+            const end = toCanvas(endPhysX, endPhysY);
+            
+            ctx.lineWidth = 2.5;
+            ctx.strokeStyle = color;
+            ctx.beginPath();
+            ctx.moveTo(start.x, start.y);
+            ctx.lineTo(end.x, end.y);
+            ctx.stroke();
+
+            // 画箭头
+            const angle = Math.atan2(end.y - start.y, end.x - start.x);
+            const arrowLength = 8;
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.moveTo(end.x, end.y);
+            ctx.lineTo(end.x - arrowLength * Math.cos(angle - Math.PI / 6), end.y - arrowLength * Math.sin(angle - Math.PI / 6));
+            ctx.lineTo(end.x - arrowLength * Math.cos(angle + Math.PI / 6), end.y - arrowLength * Math.sin(angle + Math.PI / 6));
+            ctx.closePath();
+            ctx.fill();
+
+            // 画标签
+            ctx.font = 'bold 16px Arial';
+            ctx.fillStyle = color;
+            const labelX = end.x + 5 * Math.cos(angle);
+            const labelY = end.y + 5 * Math.sin(angle);
+            ctx.fillText(`${label}=${value.toFixed(2)}`, labelX, labelY);
+        }
+
+        // 物理参数
+        let m = 1;
+        let mu = 0.1;
+        let F = 10;
+        const g = 9.8;
+        let a = 0;
+        let F_AB = 0;
+        let f_total = 0;
+
+        // 运动参数
+        let t = 0;
+        let x_A = 2;
+        let x_B = 3;
+        let v = 0;
+        let isPlaying = false;
+
+        // 更新计算值
+        function updateCalc() {
+            f_total = mu * 3 * m * g;
+            a = (F - f_total) / (3 * m);
+            F_AB = F / 3;
+        }
+        updateCalc();
+
+        // 绘制函数
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // 画地面
+            ctx.strokeStyle = '#333';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(originX, originY);
+            ctx.lineTo(originX + 20 * PIXELS_PER_METER, originY);
+            ctx.stroke();
+
+            // 画物块A
+            const aPos = toCanvas(x_A, 0);
+            ctx.fillStyle = '#999';
+            ctx.fillRect(aPos.x, aPos.y - 0.8 * PIXELS_PER_METER, 1 * PIXELS_PER_METER, 0.8 * PIXELS_PER_METER);
+            ctx.strokeStyle = '#333';
+            ctx.strokeRect(aPos.x, aPos.y - 0.8 * PIXELS_PER_METER, 1 * PIXELS_PER_METER, 0.8 * PIXELS_PER_METER);
+            ctx.fillStyle = '#000';
+            ctx.font = 'bold 20px Arial';
+            ctx.fillText('A', aPos.x + 0.4 * PIXELS_PER_METER, aPos.y - 0.4 * PIXELS_PER_METER);
+
+            // 画物块B
+            const bPos = toCanvas(x_B, 0);
+            ctx.fillStyle = '#666';
+            ctx.fillRect(bPos.x, bPos.y - 0.8 * PIXELS_PER_METER, 1 * PIXELS_PER_METER, 0.8 * PIXELS_PER_METER);
+            ctx.strokeStyle = '#333';
+            ctx.strokeRect(bPos.x, bPos.y - 0.8 * PIXELS_PER_METER, 1 * PIXELS_PER_METER, 0.8 * PIXELS_PER_METER);
+            ctx.fillStyle = '#fff';
+            ctx.font = 'bold 20px Arial';
+            ctx.fillText('B', bPos.x + 0.4 * PIXELS_PER_METER, bPos.y - 0.4 * PIXELS_PER_METER);
+
+            // 画A的受力
+            const aCenterX = x_A + 0.5;
+            const aCenterY = 0.4;
+            const G_A = 2 * m * g;
+            const N_A = 2 * m * g;
+            const f_A = mu * 2 * m * g;
+            drawForceVector(ctx, aCenterX, aCenterY, aCenterX, aCenterY - G_A / PIXELS_PER_NEWTON, '#ff0000', 'G_A', G_A);
+            drawForceVector(ctx, aCenterX, aCenterY, aCenterX, aCenterY + N_A / PIXELS_PER_NEWTON, '#0000ff', 'N_A', N_A);
+            drawForceVector(ctx, aCenterX, aCenterY, aCenterX + F / PIXELS_PER_NEWTON, aCenterY, '#008000', 'F', F);
+            drawForceVector(ctx, aCenterX, aCenterY, aCenterX - f_A / PIXELS_PER_NEWTON, aCenterY, '#ffa500', 'f_A', f_A);
+            drawForceVector(ctx, aCenterX, aCenterY, aCenterX - F_AB / PIXELS_PER_NEWTON, aCenterY + 0.2, '#0000ff', 'F_BA', F_AB);
+
+            // 画B的受力
+            const bCenterX = x_B + 0.5;
+            const bCenterY = 0.4;
+            const G_B = m * g;
+            const N_B = m * g;
+            const f_B = mu * m * g;
+            drawForceVector(ctx, bCenterX, bCenterY, bCenterX, bCenterY - G_B / PIXELS_PER_NEWTON, '#ff0000', 'G_B', G_B);
+            drawForceVector(ctx, bCenterX, bCenterY, bCenterX, bCenterY + N_B / PIXELS_PER_NEWTON, '#0000ff', 'N_B', N_B);
+            drawForceVector(ctx, bCenterX, bCenterY, bCenterX + F_AB / PIXELS_PER_NEWTON, bCenterY, '#0000ff', 'F_AB', F_AB);
+            drawForceVector(ctx, bCenterX, bCenterY, bCenterX - f_B / PIXELS_PER_NEWTON, bCenterY, '#ffa500', 'f_B', f_B);
+        }
+
+        // 动画函数
+        function animate() {
+            const dt = 0.016;
+            if (isPlaying) {
+                v += a * dt;
+                x_A += v * dt;
+                x_B += v * dt;
+                t += dt;
+
+                // 更新数据面板
+                document.getElementById('t').textContent = t.toFixed(2);
+                document.getElementById('a').textContent = a.toFixed(2);
+                document.getElementById('f_total').textContent = f_total.toFixed(2);
+                document.getElementById('f_ab').textContent = F_AB.toFixed(2);
+                document.getElementById('v').textContent = v.toFixed(2);
+
+                // 显示答案
+                if (t > 3) {
+                    answerLabel.style.display = 'block';
+                    document.getElementById('a').classList.add('highlight');
+                    document.getElementById('f_ab').classList.add('highlight');
+                }
+
+                // 边界判断重置
+                if (x_B > 18) {
+                    isPlaying = false;
+                }
+            }
+            draw();
+            requestAnimationFrame(animate);
+        }
+        animate();
+
+        // 事件绑定
+        document.getElementById('playBtn').addEventListener('click', () => { isPlaying = true; });
+        document.getElementById('pauseBtn').addEventListener('click', () => { isPlaying = false; });
+        document.getElementById('resetBtn').addEventListener('click', () => {
+            t = 0;
+            x_A = 2;
+            x_B = 3;
+            v = 0;
+            isPlaying = false;
+            answerLabel.style.display = 'none';
+            document.getElementById('a').classList.remove('highlight');
+            document.getElementById('f_ab').classList.remove('highlight');
+            document.getElementById('t').textContent = '0.00';
+            document.getElementById('v').textContent = '0.00';
+        });
+
+        document.getElementById('f_slider').addEventListener('input', (e) => {
+            F = parseFloat(e.target.value);
+            document.getElementById('f_val').textContent = F;
+            updateCalc();
+        });
+        document.getElementById('m_slider').addEventListener('input', (e) => {
+            m = parseFloat(e.target.value);
+            document.getElementById('m_val').textContent = m;
+            updateCalc();
+        });
+        document.getElementById('mu_slider').addEventListener('input', (e) => {
+            mu = parseFloat(e.target.value);
+            document.getElementById('mu_val').textContent = mu;
+            updateCalc();
+        });
+    </script>
+</body>
+</html>
