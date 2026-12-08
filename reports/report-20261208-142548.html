@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>连接体牛顿第二定律动画演示</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { display: flex; justify-content: center; align-items: center; min-height: 100vh; background: #f0f0f0; }
+        .container { position: relative; width: 100%; max-width: 1280px; aspect-ratio: 16/9; }
+        canvas { width: 100%; height: 100%; background: #f8f9fa; }
+        #playPause { position: absolute; top: 10px; left: 10px; padding: 8px 16px; font-size: 16px; z-index: 10; cursor: pointer; background: #0d6efd; color: #fff; border: none; border-radius: 4px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <button id="playPause">播放</button>
+        <canvas id="canvas" width="1280" height="720"></canvas>
+    </div>
+    <script>
+        const canvas = document.getElementById('canvas');
+        const playPauseBtn = document.getElementById('playPause');
+        const ctx = canvas.getContext('2d');
+        
+        let isPlaying = false;
+        let animationId = null;
+        let t = 0;
+        const dt = 0.016; // 约60fps
+        const m = 1; // kg
+        const g = 10; // m/s²
+        let F = 15; // N
+        let mu = 0.1;
+        let a = 0;
+        let F_AB = 0;
+        let x = 0;
+        const initialX = 100;
+        const groundY = 500;
+        const aWidth = 80, aHeight = 60;
+        const bWidth = 60, bHeight = 60;
+
+        function updatePhysics() {
+            a = Math.max(F/(3*m) - mu*g, 0);
+            F_AB = F/3;
+            x = initialX + 0.5 * a * t * t;
+        }
+
+        function drawArrow(fromX, fromY, toX, toY, color, label) {
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(fromX, fromY);
+            ctx.lineTo(toX, toY);
+            const headLength = 10;
+            const angle = Math.atan2(toY - fromY, toX - fromX);
+            ctx.lineTo(toX - headLength * Math.cos(angle - Math.PI/6), toY - headLength * Math.sin(angle - Math.PI/6));
+            ctx.moveTo(toX, toY);
+            ctx.lineTo(toX - headLength * Math.cos(angle + Math.PI/6), toY - headLength * Math.sin(angle + Math.PI/6));
+            ctx.stroke();
+            if(label) {
+                ctx.fillStyle = color;
+                ctx.font = '16px Arial';
+                const labelX = (fromX + toX)/2 + (toX > fromX ? 10 : -30);
+                const labelY = (fromY + toY)/2 - 10;
+                ctx.fillText(label, labelX, labelY);
+            }
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, 1280, 720);
+            
+            // 绘制地面
+            ctx.fillStyle = '#6c757d';
+            ctx.fillRect(0, groundY, 1280, 220);
+            for(let i=0; i<1280; i+=20) {
+                ctx.strokeStyle = '#adb5bd';
+                ctx.beginPath();
+                ctx.moveTo(i, groundY);
+                ctx.lineTo(i+10, groundY+10);
+                ctx.stroke();
+            }
+
+            // 绘制物块A
+            ctx.fillStyle = '#0d6efd';
+            ctx.fillRect(x, groundY - aHeight, aWidth, aHeight);
+            ctx.fillStyle = '#fff';
+            ctx.font = '16px Arial';
+            ctx.fillText('2m', x + aWidth/2 - 15, groundY - aHeight/2 + 5);
+
+            // 绘制物块B
+            ctx.fillStyle = '#fd7e14';
+            ctx.fillRect(x + aWidth, groundY - bHeight, bWidth, bHeight);
+            ctx.fillStyle = '#fff';
+            ctx.fillText('m', x + aWidth + bWidth/2 - 10, groundY - bHeight/2 + 5);
+
+            // 绘制拉力
+            drawArrow(x - 80, groundY - aHeight/2, x, groundY - aHeight/2, '#198754', `F=${F.toFixed(1)}N`);
+
+            // 标注动摩擦因数
+            ctx.fillStyle = '#000';
+            ctx.font = '18px Arial';
+            ctx.fillText(`μ=${mu.toFixed(2)}`, 600, groundY + 30);
+
+            // 通用物理量显示
+            ctx.fillStyle = '#000';
+            ctx.font = '20px Arial';
+            ctx.fillText(`时间 t = ${t.toFixed(1)}s`, 20, 40);
+            ctx.fillText(`加速度 a = ${a.toFixed(2)}m/s²`, 20, 70);
+            ctx.fillText(`A对B作用力 F_AB = ${F_AB.toFixed(2)}N`, 20, 100);
+            ctx.fillText(`总摩擦力 f总 = ${(3*mu*m*g).toFixed(2)}N`, 20, 130);
+
+            // 分阶段演示
+            if(t < 2) {
+                ctx.fillText('初始场景：连接体A、B在水平地面上', 400, 40);
+            } else if(t < 5) {
+                ctx.fillText('阶段1：整体法分析', 400, 40);
+                // 整体受力
+                drawArrow(x + (aWidth+bWidth)/2, groundY - aHeight/2, x + (aWidth+bWidth)/2, groundY - aHeight/2 + 80, '#000', '3mg');
+                drawArrow(x + (aWidth+bWidth)/2, groundY, x + (aWidth+bWidth)/2, groundY - 80, '#fd7e14', 'N总=3mg');
+                drawArrow(x + aWidth + bWidth, groundY - aHeight/2, x + aWidth + bWidth + 60, groundY - aHeight/2, '#6c757d', `f总=${(3*mu*m*g).toFixed(1)}N`);
+                drawArrow(x + (aWidth+bWidth)/2, groundY - aHeight - 20, x + (aWidth+bWidth)/2 + 60, groundY - aHeight - 20, '#6f42c1', `F合=${(3*m*a).toFixed(1)}N`);
+                // 公式
+                ctx.fillStyle = '#000';
+                ctx.font = '24px Arial';
+                ctx.fillText('整体牛顿第二定律：F - 3μmg = 3ma', 700, 100);
+                ctx.fillText(`推导得：a = F/(3m) - μg = ${a.toFixed(2)}m/s²`, 700, 140);
+                ctx.fillText('✅ 选项A正确', 700, 180);
+            } else if(t < 8) {
+                ctx.fillText('阶段2：隔离B分析', 400, 40);
+                const bX = x + aWidth;
+                // B的受力
+                drawArrow(bX + bWidth/2, groundY - bHeight/2, bX + bWidth/2, groundY - bHeight/2 + 70, '#000', 'mg');
+                drawArrow(bX + bWidth/2, groundY, bX + bWidth/2, groundY - 70, '#fd7e14', 'N_B=mg');
+                drawArrow(bX + bWidth, groundY - bHeight/2, bX + bWidth + 50, groundY - bHeight/2, '#6c757d', `f_B=${(mu*m*g).toFixed(1)}N`);
+                drawArrow(bX - 50, groundY - bHeight/2, bX, groundY - bHeight/2, '#fd7e14', `F_AB=${F_AB.toFixed(1)}N`);
+                // 公式
+                ctx.fillStyle = '#000';
+                ctx.font = '24px Arial';
+                ctx.fillText('对B的牛顿第二定律：F_AB - μmg = ma', 700, 100);
+                ctx.fillText(`代入a得：F_AB = F/3 = ${F_AB.toFixed(2)}N`, 700, 140);
+                ctx.fillText('✅ 选项B正确', 700, 180);
+            } else if(t < 11) {
+                ctx.fillText('阶段3：保持μ不变，增大F', 400, 40);
+                F = 15 + (t - 8)*5;
+                // 说明
+                ctx.fillStyle = '#000';
+                ctx.font = '24px Arial';
+                ctx.fillText(`F = ${F.toFixed(1)}N，F_AB = F/3 = ${(F/3).toFixed(2)}N`, 700, 100);
+                ctx.fillText('F增大 → F_AB同步增大', 700, 140);
+                ctx.fillText('✅ 选项C正确', 700, 180);
+            } else if(t < 14) {
+                F = 15;
+                ctx.fillText('阶段4：保持F不变，增大μ', 400, 40);
+                mu = 0.1 + (t - 11)*0.067;
+                // 说明
+                ctx.fillStyle = '#000';
+                ctx.font = '24px Arial';
+                ctx.fillText(`μ = ${mu.toFixed(2)}，F_AB = F/3 = ${(F/3).toFixed(2)}N`, 700, 100);
+                ctx.fillText('μ增大 → F_AB保持不变', 700, 140);
+                ctx.fillText('❌ 选项D错误', 700, 180);
+            } else {
+                t = 0;
+                F = 15;
+                mu = 0.1;
+                x = initialX;
+            }
+        }
+
+        function animate() {
+            if(isPlaying) {
+                updatePhysics();
+                draw();
+                t += dt;
+                animationId = requestAnimationFrame(animate);
+            }
+        }
+
+        playPauseBtn.addEventListener('click', () => {
+            isPlaying = !isPlaying;
+            playPauseBtn.textContent = isPlaying ? '暂停' : '播放';
+            if(isPlaying) {
+                animate();
+            } else {
+                cancelAnimationFrame(animationId);
+            }
+        });
+
+        // 初始绘制静态画面
+        draw();
+    </script>
+</body>
+</html>
