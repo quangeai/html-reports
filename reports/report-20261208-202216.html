@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>连接体受力分析可视化</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: Arial, sans-serif;
+            height: 100vh;
+            display: flex;
+            overflow: hidden;
+        }
+        .sidebar {
+            width: 300px;
+            padding: 20px;
+            overflow-y: auto;
+            border-right: 1px solid #dee2e6;
+            background: #fff;
+        }
+        .sidebar h3 {
+            margin-bottom: 20px;
+            color: #333;
+        }
+        .formula {
+            margin-bottom: 20px;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 4px;
+        }
+        .formula p {
+            margin: 8px 0;
+            font-size: 16px;
+        }
+        .data-panel {
+            margin-bottom: 20px;
+        }
+        .data-panel p {
+            margin: 8px 0;
+            font-size: 15px;
+        }
+        .controls {
+            margin-bottom: 20px;
+        }
+        .controls button {
+            padding: 8px 16px;
+            margin-right: 10px;
+            cursor: pointer;
+            border: none;
+            border-radius: 4px;
+            background: #007bff;
+            color: #fff;
+        }
+        .controls button:hover {
+            background: #0056b3;
+        }
+        .slider-group {
+            margin-bottom: 15px;
+        }
+        .slider-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 14px;
+        }
+        .slider-group input {
+            width: 100%;
+        }
+        .main {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #f8f9fa;
+            padding: 20px;
+        }
+        canvas {
+            border: 1px solid #dee2e6;
+            border-radius: 4px;
+            background: #fff;
+        }
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <h3>连接体受力分析</h3>
+        <div class="formula">
+            <p><i>a</i> = (<i>F</i> - 3<i>μmg</i>) / 3<i>m</i></p>
+            <p><i>F</i><sub>AB</sub> = <i>F</i> / 3</p>
+        </div>
+        <div class="data-panel">
+            <p>加速度 <i>a</i> = <span id="a-val">0</span> m/s²</p>
+            <p>A对B作用力 <i>F</i><sub>AB</sub> = <span id="fab-val">0</span> N</p>
+            <p>总滑动摩擦力 <i>f</i><sub>总</sub> = <span id="f-total-val">0</span> N</p>
+        </div>
+        <div class="controls">
+            <button id="play-pause">播放</button>
+            <button id="reset">重置</button>
+        </div>
+        <div class="slider-group">
+            <label>拉力 F: <span id="f-val">10</span> N</label>
+            <input type="range" id="f-slider" min="0" max="30" step="0.1" value="10">
+        </div>
+        <div class="slider-group">
+            <label>动摩擦因数 μ: <span id="mu-val">0.1</span></label>
+            <input type="range" id="mu-slider" min="0" max="0.5" step="0.01" value="0.1">
+        </div>
+    </div>
+    <div class="main">
+        <canvas id="canvas" width="800" height="400"></canvas>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const aValEl = document.getElementById('a-val');
+        const fabValEl = document.getElementById('fab-val');
+        const fTotalValEl = document.getElementById('f-total-val');
+        const fValEl = document.getElementById('f-val');
+        const muValEl = document.getElementById('mu-val');
+        const fSlider = document.getElementById('f-slider');
+        const muSlider = document.getElementById('mu-slider');
+        const playPauseBtn = document.getElementById('play-pause');
+        const resetBtn = document.getElementById('reset');
+
+        const m = 1;
+        const g = 9.8;
+        let F = 10;
+        let mu = 0.1;
+        let a = 0;
+        let fab = 0;
+        let fTotal = 0;
+
+        let isPlaying = false;
+        let time = 0;
+        let posA = 100;
+        const blockAWidth = 60;
+        const blockAHeight = 40;
+        const blockBWidth = 40;
+        const blockBHeight = 40;
+        const groundY = 50;
+        const SCALE_FORCE = 20;
+        const SCALE_POS = 100;
+
+        function calculate() {
+            fTotal = 3 * mu * m * g;
+            a = Math.max(0, (F - fTotal) / (3 * m));
+            fab = F / 3;
+            aValEl.textContent = a.toFixed(2);
+            fabValEl.textContent = fab.toFixed(2);
+            fTotalValEl.textContent = fTotal.toFixed(2);
+        }
+
+        function drawArrow(x1, y1, x2, y2, color, lineWidth = 2) {
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.strokeStyle = color;
+            ctx.lineWidth = lineWidth;
+            ctx.stroke();
+
+            const headLength = 10;
+            const angle = Math.atan2(y2 - y1, x2 - x1);
+            ctx.beginPath();
+            ctx.moveTo(x2, y2);
+            ctx.lineTo(x2 - headLength * Math.cos(angle - Math.PI / 6), y2 - headLength * Math.sin(angle - Math.PI / 6));
+            ctx.lineTo(x2 - headLength * Math.cos(angle + Math.PI / 6), y2 - headLength * Math.sin(angle + Math.PI / 6));
+            ctx.closePath();
+            ctx.fillStyle = color;
+            ctx.fill();
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.save();
+            ctx.translate(0, canvas.height);
+            ctx.scale(1, -1);
+
+            ctx.beginPath();
+            ctx.moveTo(0, groundY);
+            ctx.lineTo(canvas.width, groundY);
+            ctx.strokeStyle = '#333';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            ctx.fillStyle = '#4CAF50';
+            ctx.fillRect(posA, groundY, blockAWidth, blockAHeight);
+            const posB = posA + blockAWidth + 2;
+            ctx.fillStyle = '#2196F3';
+            ctx.fillRect(posB, groundY, blockBWidth, blockBHeight);
+
+            const centerAX = posA + blockAWidth / 2;
+            const centerAY = groundY + blockAHeight / 2;
+            const centerBX = posB + blockBWidth / 2;
+            const centerBY = groundY + blockBHeight / 2;
+
+            drawArrow(posA - 10, centerAY, posA, centerAY, '#9C27B0', 2);
+            drawArrow(centerAX, centerAY, centerAX, centerAY - 2 * m * g * SCALE_FORCE, '#FF0000');
+            drawArrow(centerAX, centerAY, centerAX, centerAY + 2 * m * g * SCALE_FORCE, '#0000FF');
+            drawArrow(centerAX, centerAY, centerAX - mu * 2 * m * g * SCALE_FORCE, centerAY, '#FFA500');
+            drawArrow(centerBX, centerBY, centerBX, centerBY - m * g * SCALE_FORCE, '#FF0000');
+            drawArrow(centerBX, centerBY, centerBX, centerBY + m * g * SCALE_FORCE, '#0000FF');
+            drawArrow(centerBX, centerBY, centerBX - mu * m * g * SCALE_FORCE, centerBY, '#FFA500');
+            drawArrow(posB, centerBY, posB + fab * SCALE_FORCE, centerBY, '#FF9800', 3);
+            drawArrow(posA + blockAWidth, centerAY, posA + blockAWidth - fab * SCALE_FORCE, centerAY, '#FF9800', 3);
+
+            ctx.restore();
+
+            ctx.font = '14px Arial';
+            ctx.fillStyle = '#333';
+            ctx.fillText('F', posA - 25, canvas.height - centerAY + 5);
+            ctx.fillText('2mg', centerAX + 5, canvas.height - (centerAY - m * g * SCALE_FORCE));
+            ctx.fillText('N_A', centerAX + 5, canvas.height - (centerAY + m * g * SCALE_FORCE));
+            ctx.fillText('f_A', centerAX - mu * m * g * SCALE_FORCE, canvas.height - centerAY - 5);
+            ctx.fillText('mg', centerBX + 5, canvas.height - (centerBY - m * g * SCALE_FORCE / 2));
+            ctx.fillText('N_B', centerBX + 5, canvas.height - (centerBY + m * g * SCALE_FORCE / 2));
+            ctx.fillText('f_B', centerBX - mu * m * g * SCALE_FORCE / 2, canvas.height - centerBY - 5);
+            ctx.fillText('F_AB', posB + fab * SCALE_FORCE / 2, canvas.height - centerBY - 5);
+        }
+
+        function animate() {
+            if (isPlaying) {
+                time += 0.016;
+                const displacement = 0.5 * a * time * time * SCALE_POS;
+                posA = 100 + displacement;
+                if (posA + blockAWidth + blockBWidth + 50 > canvas.width) {
+                    reset();
+                }
+                calculate();
+                draw();
+            }
+            requestAnimationFrame(animate);
+        }
+
+        function reset() {
+            isPlaying = false;
+            time = 0;
+            posA = 100;
+            playPauseBtn.textContent = '播放';
+            calculate();
+            draw();
+        }
+
+        fSlider.addEventListener('input', () => {
+            F = parseFloat(fSlider.value);
+            fValEl.textContent = F.toFixed(1);
+            reset();
+        });
+
+        muSlider.addEventListener('input', () => {
+            mu = parseFloat(muSlider.value);
+            muValEl.textContent = mu.toFixed(2);
+            reset();
+        });
+
+        playPauseBtn.addEventListener('click', () => {
+            isPlaying = !isPlaying;
+            playPauseBtn.textContent = isPlaying ? '暂停' : '播放';
+        });
+
+        resetBtn.addEventListener('click', reset);
+
+        calculate();
+        draw();
+        animate();
+    </script>
+</body>
+</html>
