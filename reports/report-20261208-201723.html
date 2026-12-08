@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>斜面木块受力可视化</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: Arial, sans-serif; }
+        body { display: flex; height: 100vh; }
+        .sidebar { width: 300px; padding: 20px; background: #fff; border-right: 1px solid #ddd; overflow-y: auto; }
+        .main { flex: 1; background: #f8f9fa; display: flex; align-items: center; justify-content: center; }
+        canvas { background: #fff; border: 1px solid #ddd; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .data-panel { margin-bottom: 20px; line-height: 2; }
+        .control-group { margin-bottom: 15px; }
+        button { padding: 8px 16px; margin-right: 10px; margin-bottom: 10px; cursor: pointer; border: none; border-radius: 4px; background: #007bff; color: #fff; }
+        button:hover { background: #0056b3; }
+        input[type="range"] { width: 100%; margin: 10px 0; }
+        .formula { margin: 15px 0; padding: 10px; background: #f8f9fa; border-radius: 4px; font-size: 18px; }
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <h3>受力分析控制面板</h3>
+        <div class="data-panel">
+            <p>当前倾角 θ: <span id="theta-val">30</span>°</p>
+            <p>重力 G: <span id="g-val">9.80</span> N</p>
+            <p>支持力 N: <span id="n-val">8.49</span> N</p>
+            <p>静摩擦力 f: <span id="f-val">4.90</span> N</p>
+            <p>沿斜面向下分力 Gx: <span id="gx-val">4.90</span> N</p>
+            <p>垂直斜面向下分力 Gy: <span id="gy-val">8.49</span> N</p>
+        </div>
+        <div class="formula">
+            <p><i>f</i> = <i>mg</i>sin<i>θ</i></p>
+            <p><i>N</i> = <i>mg</i>cos<i>θ</i></p>
+        </div>
+        <div class="control-group">
+            <button id="play-btn">暂停</button>
+            <button id="reset-btn">重置</button>
+        </div>
+        <div class="control-group">
+            <label>斜面倾角调节 (0°~45°):</label>
+            <input type="range" id="theta-slider" min="0" max="45" value="30">
+        </div>
+    </div>
+    <div class="main">
+        <canvas id="canvas" width="800" height="600"></canvas>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const SCALE = 20;
+        const m = 1;
+        const g = 9.8;
+        let theta = 30;
+        let isPlaying = true;
+        let animationTimer = null;
+
+        // 元素获取
+        const thetaVal = document.getElementById('theta-val');
+        const gVal = document.getElementById('g-val');
+        const nVal = document.getElementById('n-val');
+        const fVal = document.getElementById('f-val');
+        const gxVal = document.getElementById('gx-val');
+        const gyVal = document.getElementById('gy-val');
+        const thetaSlider = document.getElementById('theta-slider');
+        const playBtn = document.getElementById('play-btn');
+        const resetBtn = document.getElementById('reset-btn');
+
+        // 绘制箭头函数
+        function drawArrow(fromX, fromY, toX, toY, color, label) {
+            const headLength = 10;
+            const dx = toX - fromX;
+            const dy = toY - fromY;
+            const angle = Math.atan2(dy, dx);
+
+            ctx.beginPath();
+            ctx.moveTo(fromX, fromY);
+            ctx.lineTo(toX, toY);
+            ctx.lineTo(toX - headLength * Math.cos(angle - Math.PI / 6), toY - headLength * Math.sin(angle - Math.PI / 6));
+            ctx.moveTo(toX, toY);
+            ctx.lineTo(toX - headLength * Math.cos(angle + Math.PI / 6), toY - headLength * Math.sin(angle + Math.PI / 6));
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // 绘制标签
+            ctx.save();
+            ctx.scale(1, -1);
+            ctx.fillStyle = color;
+            ctx.font = '16px Arial';
+            const labelX = toX + 5 * Math.cos(angle);
+            const labelY = -(toY + 5 * Math.sin(angle));
+            ctx.fillText(label, labelX, labelY);
+            ctx.restore();
+        }
+
+        // 绘制函数
+        function draw() {
+            const rad = theta * Math.PI / 180;
+            const G = m * g;
+            const N = G * Math.cos(rad);
+            const f = G * Math.sin(rad);
+            const Gx = G * Math.sin(rad);
+            const Gy = G * Math.cos(rad);
+
+            // 更新面板数据
+            thetaVal.textContent = theta.toFixed(1);
+            gVal.textContent = G.toFixed(2);
+            nVal.textContent = N.toFixed(2);
+            fVal.textContent = f.toFixed(2);
+            gxVal.textContent = Gx.toFixed(2);
+            gyVal.textContent = Gy.toFixed(2);
+
+            // 清空画布
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.save();
+            ctx.translate(canvas.width / 2, canvas.height / 2);
+            ctx.scale(1, -1); // Y轴向上为正
+
+            // 绘制斜面
+            ctx.beginPath();
+            ctx.moveTo(-150, -150);
+            ctx.lineTo(150, -150);
+            ctx.lineTo(150, -150 + 300 * Math.tan(rad));
+            ctx.closePath();
+            ctx.fillStyle = '#e0e0e0';
+            ctx.fill();
+            ctx.strokeStyle = '#333';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // 计算木块位置
+            const blockX = 0;
+            const blockY = -150 + (blockX + 150) * Math.tan(rad);
+            const blockSize = 40;
+
+            // 绘制木块
+            ctx.save();
+            ctx.translate(blockX, blockY);
+            ctx.rotate(rad);
+            ctx.fillStyle = '#8B4513';
+            ctx.fillRect(-blockSize/2, -blockSize/2, blockSize, blockSize);
+            ctx.strokeStyle = '#333';
+            ctx.strokeRect(-blockSize/2, -blockSize/2, blockSize, blockSize);
+            ctx.restore();
+
+            // 绘制重力
+            const gEndX = blockX;
+            const gEndY = blockY - G * SCALE;
+            drawArrow(blockX, blockY, gEndX, gEndY, '#FF0000', 'G = mg');
+
+            // 绘制支持力
+            const nEndX = blockX - N * Math.sin(rad) * SCALE;
+            const nEndY = blockY + N * Math.cos(rad) * SCALE;
+            drawArrow(blockX, blockY, nEndX, nEndY, '#0000FF', 'N');
+
+            // 绘制静摩擦力
+            const fEndX = blockX + f * Math.cos(rad) * SCALE;
+            const fEndY = blockY + f * Math.sin(rad) * SCALE;
+            drawArrow(blockX, blockY, fEndX, fEndY, '#FFA500', 'f');
+
+            // 绘制正交分解虚线
+            ctx.setLineDash([5, 5]);
+            ctx.lineWidth = 1;
+
+            // Gx 沿斜面向下分力
+            const gxEndX = blockX - Gx * Math.cos(rad) * SCALE;
+            const gxEndY = blockY - Gx * Math.sin(rad) * SCALE;
+            drawArrow(blockX, blockY, gxEndX, gxEndY, '#808080', 'Gx = mgsinθ');
+
+            // Gy 垂直斜面向下分力
+            const gyEndX = blockX + Gy * Math.sin(rad) * SCALE;
+            const gyEndY = blockY - Gy * Math.cos(rad) * SCALE;
+            drawArrow(blockX, blockY, gyEndX, gyEndY, '#808080', 'Gy = mgcosθ');
+
+            // 绘制平行四边形辅助线
+            ctx.beginPath();
+            ctx.moveTo(gEndX, gEndY);
+            ctx.lineTo(gxEndX, gxEndY);
+            ctx.moveTo(gEndX, gEndY);
+            ctx.lineTo(gyEndX, gyEndY);
+            ctx.strokeStyle = '#808080';
+            ctx.stroke();
+
+            ctx.setLineDash([]);
+            ctx.restore();
+        }
+
+        // 自动减小倾角
+        function autoUpdate() {
+            if (isPlaying && theta > 0) {
+                theta = Math.max(0, theta - 0.2);
+                thetaSlider.value = theta;
+                draw();
+            }
+        }
+
+        // 事件监听
+        thetaSlider.addEventListener('input', (e) => {
+            theta = parseFloat(e.target.value);
+            draw();
+        });
+
+        playBtn.addEventListener('click', () => {
+            isPlaying = !isPlaying;
+            playBtn.textContent = isPlaying ? '暂停' : '播放';
+        });
+
+        resetBtn.addEventListener('click', () => {
+            theta = 30;
+            thetaSlider.value = theta;
+            isPlaying = true;
+            playBtn.textContent = '暂停';
+            draw();
+        });
+
+        // 初始化
+        draw();
+        animationTimer = setInterval(autoUpdate, 50);
+    </script>
+</body>
+</html>
