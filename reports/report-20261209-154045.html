@@ -1,0 +1,284 @@
+---
+### 题目
+例1（单选题）质量为 m 的木块静止在倾角为 θ 的固定粗糙斜面上，重力加速度为 g。下列说法正确的是（ ）
+A.木块受到的摩擦力大小为 mg·cosθ
+B.木块对斜面的压力大小为 mg·sinθ
+C.若斜面倾角 θ 缓慢减小，木块受到的摩擦力将减小
+D.若斜面倾角 θ 缓慢减小，木块对斜面的压力将减小
+#### 答案：C
+### 题目解析
+对木块受力分析，重力沿斜面向下分力为 mg·sinθ，垂直斜面分力为 mg·cosθ。木块静止，由平衡条件得：静摩擦力 f = mg·sinθ，支持力 N = mg·cosθ。A、B 错误：摩擦力大小为 mg·sinθ，木块对斜面的压力等于支持力 mg·cosθ；C 正确：θ 缓慢减小，sinθ 减小，静摩擦力 f 随之减小；D 错误：θ 缓慢减小，cosθ 增大，支持力增大，木块对斜面的压力增大。
+### 涉及知识点
+共点力平衡条件、重力的效果分解、静摩擦力的判断、牛顿第三定律
+### 易错知识点
+1. 重力两个分力的三角函数混淆，误将沿斜面分力记为mgcosθ、垂直斜面分力记为mgsinθ。应对：明确斜面倾角θ为斜面与水平面的夹角，重力与垂直斜面方向的夹角等于θ，结合三角函数定义记忆分力表达式。
+2. 混淆静摩擦力与滑动摩擦力的计算方法，误用f=μN计算静摩擦。应对：先判断摩擦力类型，静止状态下的静摩擦力由平衡条件推导，不直接使用滑动摩擦公式。
+3. 混淆压力与重力的分力，误认为压力就是重力的分力。应对：明确二者施力物体、受力物体均不同，仅大小相等，需结合牛顿第三定律判断压力大小。
+---
+
+### 交互式动画代码（直接复制保存为HTML文件双击即可运行）
+```html
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>斜面木块受力变化仿真</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+        .container {
+            width: 900px;
+            margin: 20px auto;
+        }
+        .control-bar {
+            margin: 10px 0;
+            padding: 10px;
+            background: #f0f0f0;
+            border-radius: 5px;
+        }
+        button {
+            padding: 8px 16px;
+            margin-right: 10px;
+            cursor: pointer;
+            border: none;
+            border-radius: 4px;
+            background: #2385bb;
+            color: white;
+            font-size: 14px;
+        }
+        button:hover {
+            background: #1a6894;
+        }
+        #stateText {
+            font-weight: bold;
+            color: #333;
+        }
+        canvas {
+            background: #f8f8f8;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        #dataPanel {
+            position: absolute;
+            top: 220px;
+            right: 30px;
+            background: rgba(255,255,255,0.95);
+            padding: 15px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            width: 180px;
+        }
+        #dataPanel h4 {
+            margin-bottom: 10px;
+            color: #2385bb;
+        }
+        #dataPanel p {
+            margin: 5px 0;
+            font-size: 14px;
+        }
+        .desc {
+            margin: 15px 0;
+            padding: 10px;
+            background: #fff9e6;
+            border-left: 4px solid #ffc107;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="desc">
+            <h3>仿真说明</h3>
+            <p>本动画演示斜面倾角θ从30°缓慢减小到0°过程中，静止木块的受力变化规律，全程木块保持平衡状态，合外力为0。</p>
+        </div>
+        <div class="control-bar">
+            <button id="playBtn">播放</button>
+            <button id="resetBtn">重置</button>
+            <span id="stateText">当前状态：暂停 | θ=30.0°</span>
+        </div>
+        <canvas id="canvas" width="880" height="550"></canvas>
+        <div id="dataPanel"></div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const playBtn = document.getElementById('playBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const stateText = document.getElementById('stateText');
+        const dataPanel = document.getElementById('dataPanel');
+
+        // 物理参数配置
+        const m = 1; // 木块质量1kg
+        const g = 10; // 重力加速度
+        const forceScale = 3; // 力的比例尺：1N对应3像素
+        const thetaSpeed = 2 * Math.PI / 180; // 每秒减小2度
+
+        // 全局状态
+        let state = 0; // 0暂停 1播放
+        let currentTheta = 30 * Math.PI / 180; // 初始30度
+        let lastTime = Date.now();
+        const blockSize = 40; // 木块边长
+        const blockPosOnRamp = 250; // 木块距离斜面底端的距离
+
+        // 绘制箭头函数
+        function drawArrow(x, y, dx, dy, color, label) {
+            if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return; // 力太小不绘制
+            // 箭头线
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+            ctx.lineTo(x + dx, y + dy);
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            // 箭头头部
+            const headLen = 8;
+            const angle = Math.atan2(dy, dx);
+            ctx.beginPath();
+            ctx.moveTo(x + dx, y + dy);
+            ctx.lineTo(x + dx - headLen * Math.cos(angle - Math.PI/6), y + dy - headLen * Math.sin(angle - Math.PI/6));
+            ctx.lineTo(x + dx - headLen * Math.cos(angle + Math.PI/6), y + dy - headLen * Math.sin(angle + Math.PI/6));
+            ctx.closePath();
+            ctx.fillStyle = color;
+            ctx.fill();
+            // 标签
+            ctx.fillStyle = color;
+            ctx.font = '14px Arial';
+            ctx.fillText(label, x + dx + 6, y + dy + 6);
+        }
+
+        // 更新物理状态
+        function update(dt) {
+            if (state === 1) {
+                currentTheta -= thetaSpeed * dt;
+                if (currentTheta <= 0) {
+                    currentTheta = 0;
+                    state = 0;
+                    playBtn.innerText = '播放';
+                }
+            }
+            // 更新状态文本
+            const thetaDeg = (currentTheta * 180 / Math.PI).toFixed(1);
+            stateText.innerText = `当前状态：${state===1?'播放中':'暂停'} | θ=${thetaDeg}°`;
+            // 更新数据面板
+            const N = m*g*Math.cos(currentTheta);
+            const f = m*g*Math.sin(currentTheta);
+            dataPanel.innerHTML = `
+                <h4>实时数据</h4>
+                <p>倾角θ: ${thetaDeg}°</p>
+                <p>重力G: ${m*g}N</p>
+                <p>支持力N: ${N.toFixed(2)}N</p>
+                <p>静摩擦力f: ${f.toFixed(2)}N</p>
+                <p>合外力: 0N</p>
+            `;
+        }
+
+        // 绘制场景
+        function draw() {
+            ctx.clearRect(0,0,canvas.width,canvas.height);
+            const theta = currentTheta;
+            // 绘制水平底座
+            ctx.beginPath();
+            ctx.moveTo(50, 500);
+            ctx.lineTo(830, 500);
+            ctx.strokeStyle = '#555';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+
+            // 绘制斜面
+            const rampBottomX = 100;
+            const rampBottomY = 500;
+            const rampTopX = rampBottomX + 600 * Math.cos(theta);
+            const rampTopY = rampBottomY - 600 * Math.sin(theta);
+            ctx.beginPath();
+            ctx.moveTo(rampBottomX, rampBottomY);
+            ctx.lineTo(rampTopX, rampTopY);
+            ctx.strokeStyle = '#666';
+            ctx.lineWidth = 4;
+            ctx.stroke();
+
+            // 计算木块质心坐标
+            const cx = rampBottomX + blockPosOnRamp * Math.cos(theta);
+            const cy = rampBottomY - blockPosOnRamp * Math.sin(theta);
+
+            // 绘制木块
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.rotate(theta);
+            ctx.fillStyle = '#333';
+            ctx.fillRect(-blockSize/2, -blockSize/2, blockSize, blockSize);
+            ctx.restore();
+
+            // 绘制重力G 竖直向下
+            const G_len = m * g * forceScale;
+            drawArrow(cx, cy, 0, G_len, 'black', 'G=mg');
+
+            // 绘制支持力N 垂直斜面向上
+            const N_val = m * g * Math.cos(theta);
+            const N_len = N_val * forceScale;
+            const N_dx = -Math.sin(theta) * N_len;
+            const N_dy = -Math.cos(theta) * N_len;
+            drawArrow(cx, cy, N_dx, N_dy, 'blue', `N=mgcosθ≈${N_val.toFixed(1)}N`);
+
+            // 绘制静摩擦力f 沿斜面向上
+            const f_val = m * g * Math.sin(theta);
+            const f_len = f_val * forceScale;
+            const f_dx = Math.cos(theta) * f_len;
+            const f_dy = -Math.sin(theta) * f_len;
+            drawArrow(cx, cy, f_dx, f_dy, 'red', `f=mgsinθ≈${f_val.toFixed(1)}N`);
+
+            // 绘制规律说明
+            ctx.fillStyle = '#000';
+            ctx.font = '16px Arial';
+            ctx.fillText('受力变化规律：', 650, 100);
+            ctx.fillText('G = mg (恒定不变)', 650, 130);
+            ctx.fillText('N = mg·cosθ', 650, 160);
+            ctx.fillText('f = mg·sinθ', 650, 190);
+            ctx.fillStyle = '#d63031';
+            ctx.fillText('θ减小 → cosθ增大 → N增大', 650, 230);
+            ctx.fillText('θ减小 → sinθ减小 → f减小', 650, 260);
+            if (theta === 0) {
+                ctx.fillStyle = '#27ae60';
+                ctx.fillText('θ=0°时：N=mg，f=0', 650, 300);
+            }
+        }
+
+        // 主循环
+        function animate() {
+            const now = Date.now();
+            const dt = (now - lastTime) / 1000;
+            lastTime = now;
+            update(dt);
+            draw();
+            requestAnimationFrame(animate);
+        }
+
+        // 按钮事件
+        playBtn.addEventListener('click', () => {
+            state = state === 0 ? 1 : 0;
+            playBtn.innerText = state === 1 ? '暂停' : '播放';
+        });
+
+        resetBtn.addEventListener('click', () => {
+            state = 0;
+            currentTheta = 30 * Math.PI / 180;
+            playBtn.innerText = '播放';
+        });
+
+        // 启动动画
+        animate();
+    </script>
+</body>
+</html>
+```
+
+### 动画功能说明
+1. 控制区可点击【播放/暂停】控制倾角减小过程，【重置】回到初始30°状态
+2. 右上角实时面板显示当前倾角、支持力、摩擦力的实时数值
+3. 所有受力箭头均从木块质心出发，长度对应力的大小，符合物理规律
+4. 侧边标注受力变化规律，直观展示θ减小过程中N和f的变化趋势
+5. 当θ减小到0°时，自动停止，此时摩擦力为0，支持力等于重力，符合预期物理结果
