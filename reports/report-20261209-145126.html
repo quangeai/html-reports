@@ -1,0 +1,264 @@
+```html
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>连接体受力仿真动画</title>
+    <style>
+        body { margin: 0; padding: 20px; font-family: 'Arial', sans-serif; display: flex; flex-direction: column; align-items: center; background: #f0f2f5; }
+        canvas { background-color: #f8f9fa; border: 1px solid #ccc; box-shadow: 0 4px 12px rgba(0,0,0,0.1); border-radius: 8px; }
+        .controls { margin-top: 20px; display: flex; flex-wrap: wrap; gap: 15px; align-items: center; background: white; padding: 15px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+        .control-group { display: flex; align-items: center; gap: 8px; }
+        button { padding: 8px 16px; border: none; border-radius: 4px; background: #1890ff; color: white; cursor: pointer; transition: background 0.2s; }
+        button:hover { background: #40a9ff; }
+        input[type="range"] { width: 180px; }
+        .info-panel { position: absolute; top: 40px; right: 40px; background: rgba(255,255,255,0.95); padding: 12px 16px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); font-size: 14px; line-height: 1.8; min-width: 200px; }
+        .phase-label { font-weight: bold; color: #1890ff; margin-bottom: 8px; }
+    </style>
+</head>
+<body>
+    <canvas id="physicsCanvas" width="800" height="500"></canvas>
+    <div class="info-panel" id="infoPanel"></div>
+    <div class="controls">
+        <button onclick="togglePlay()">播放/暂停</button>
+        <button onclick="resetSim()">重置</button>
+        <button onclick="toggleView()">切换整体/隔离受力</button>
+        <div class="control-group">
+            <label>拉力F:</label>
+            <input type="range" id="fSlider" min="0" max="30" step="0.5" value="15">
+            <span id="fValue">15 N</span>
+        </div>
+        <div class="control-group">
+            <label>动摩擦因数μ:</label>
+            <input type="range" id="muSlider" min="0" max="0.5" step="0.01" value="0.2">
+            <span id="muValue">0.2</span>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('physicsCanvas');
+        const ctx = canvas.getContext('2d');
+        const infoPanel = document.getElementById('infoPanel');
+        const fSlider = document.getElementById('fSlider');
+        const muSlider = document.getElementById('muSlider');
+        const fValue = document.getElementById('fValue');
+        const muValue = document.getElementById('muValue');
+
+        // 全局状态
+        let isPlaying = true;
+        let lastTime = performance.now();
+        let showIsolate = false; // false=整体受力，true=隔离B受力
+        const physics = {
+            m: 1, // 单位质量kg
+            g: 9.8, // 重力加速度m/s²
+            F: 15, // 拉力N
+            mu: 0.2, // 动摩擦因数
+            x: 100, // 整体位移px
+            v: 0, // 速度m/s
+            a: 0, // 加速度m/s²
+            F_ab: 0 // AB间作用力N
+        };
+
+        // 比例尺
+        const forceScale = 5; // 1N对应5px
+        const velScale = 10; // 1m/s对应10px
+        const accScale = 20; // 1m/s²对应20px
+        const blockY = 320; // 物块顶部Y坐标
+        const blockH = 80; // 物块高度
+        const blockAW = 100; // A宽度
+        const blockBW = 70; // B宽度
+        const groundY = blockY + blockH; // 地面Y坐标
+
+        // 绘制箭头辅助函数
+        function drawArrow(x, y, dx, dy, color, label = '', dashed = false) {
+            const headLen = 10;
+            const angle = Math.atan2(dy, dx);
+            ctx.save();
+            ctx.strokeStyle = color;
+            ctx.fillStyle = color;
+            ctx.lineWidth = 2;
+            if (dashed) ctx.setLineDash([5, 3]);
+            // 画主线
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+            ctx.lineTo(x + dx, y + dy);
+            ctx.stroke();
+            // 画箭头
+            ctx.beginPath();
+            ctx.moveTo(x + dx, y + dy);
+            ctx.lineTo(x + dx - headLen * Math.cos(angle - Math.PI / 6), y + dy - headLen * Math.sin(angle - Math.PI / 6));
+            ctx.lineTo(x + dx - headLen * Math.cos(angle + Math.PI / 6), y + dy - headLen * Math.sin(angle + Math.PI / 6));
+            ctx.closePath();
+            ctx.fill();
+            // 画标签
+            if (label) {
+                ctx.font = '14px bold Arial';
+                const offsetX = dx > 0 ? 5 : dx < 0 ? -25 : 5;
+                const offsetY = dy > 0 ? 20 : dy < 0 ? -10 : -10;
+                ctx.fillText(label, x + dx + offsetX, y + dy + offsetY);
+            }
+            ctx.restore();
+        }
+
+        // 初始化/重置仿真
+        function resetSim() {
+            physics.x = 100;
+            physics.v = 0;
+            physics.a = 0;
+            lastTime = performance.now();
+            fSlider.value = 15;
+            muSlider.value = 0.2;
+            physics.F = 15;
+            physics.mu = 0.2;
+            fValue.textContent = '15 N';
+            muValue.textContent = '0.2';
+        }
+
+        function togglePlay() {
+            isPlaying = !isPlaying;
+            lastTime = performance.now();
+        }
+
+        function toggleView() {
+            showIsolate = !showIsolate;
+        }
+
+        // 滑块事件监听
+        fSlider.addEventListener('input', (e) => {
+            physics.F = parseFloat(e.target.value);
+            fValue.textContent = `${physics.F.toFixed(1)} N`;
+        });
+        muSlider.addEventListener('input', (e) => {
+            physics.mu = parseFloat(e.target.value);
+            muValue.textContent = `${physics.mu.toFixed(2)}`;
+        });
+
+        // 更新物理状态
+        function update(dt) {
+            const totalFriction = physics.mu * 3 * physics.m * physics.g;
+            if (physics.F <= totalFriction) {
+                physics.a = 0;
+                physics.v = 0;
+            } else {
+                physics.a = (physics.F - totalFriction) / (3 * physics.m);
+            }
+            physics.F_ab = physics.F / 3; // 核心结论：AB间作用力与μ无关
+            if (isPlaying) {
+                physics.v += physics.a * dt;
+                physics.x += physics.v * dt * 50; // 位移缩放系数，让运动更明显
+                // 超出画布重置位置
+                if (physics.x + blockAW + blockBW > 750) {
+                    physics.x = 100;
+                    physics.v = 0;
+                }
+            }
+        }
+
+        // 绘制场景
+        function draw() {
+            // 清空画布
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // 画地面
+            ctx.fillStyle = '#6c757d';
+            ctx.fillRect(0, groundY, canvas.width, 10);
+            for (let i = 0; i < canvas.width; i += 20) {
+                ctx.beginPath();
+                ctx.moveTo(i, groundY + 10);
+                ctx.lineTo(i + 10, groundY + 20);
+                ctx.strokeStyle = '#adb5bd';
+                ctx.stroke();
+            }
+
+            // 画物块A和B
+            ctx.fillStyle = '#495057';
+            ctx.fillRect(physics.x, blockY, blockAW, blockH);
+            ctx.fillRect(physics.x + blockAW, blockY, blockBW, blockH);
+            ctx.fillStyle = 'white';
+            ctx.font = '16px bold Arial';
+            ctx.fillText('A(2m)', physics.x + blockAW/2 - 20, blockY + blockH/2 + 5);
+            ctx.fillText('B(m)', physics.x + blockAW + blockBW/2 - 15, blockY + blockH/2 + 5);
+
+            const centerAX = physics.x + blockAW / 2;
+            const centerBX = physics.x + blockAW + blockBW / 2;
+            const centerY = blockY + blockH / 2;
+            const totalMassCenter = (centerAX * 2 * physics.m + centerBX * physics.m) / (3 * physics.m);
+
+            if (!showIsolate) {
+                // 整体受力
+                const totalG = 3 * physics.m * physics.g;
+                const totalN = totalG;
+                const totalFriction = physics.mu * totalG;
+                // 重力
+                drawArrow(totalMassCenter, centerY, 0, totalG * forceScale / 10, '#000', 'G=3mg');
+                // 支持力
+                drawArrow(totalMassCenter, centerY, 0, -totalN * forceScale / 10, '#1890ff', 'N=3mg');
+                // 拉力
+                drawArrow(physics.x - 20, centerY, physics.F * forceScale, 0, '#fa8c16', `F=${physics.F.toFixed(1)}N`);
+                // 摩擦力
+                drawArrow(totalMassCenter, centerY, -totalFriction * forceScale, 0, '#f5222d', `f=μ·3mg`);
+            } else {
+                // 隔离B受力
+                const gB = physics.m * physics.g;
+                const nB = gB;
+                const fB = physics.mu * gB;
+                // 重力
+                drawArrow(centerBX, centerY, 0, gB * forceScale / 10, '#000', 'G=mg');
+                // 支持力
+                drawArrow(centerBX, centerY, 0, -nB * forceScale / 10, '#1890ff', 'N=mg');
+                // 摩擦力
+                drawArrow(centerBX, centerY, -fB * forceScale, 0, '#f5222d', 'f=μmg');
+                // AB间作用力
+                drawArrow(centerBX, centerY, physics.F_ab * forceScale, 0, '#722ed1', `F_AB=F/3=${physics.F_ab.toFixed(1)}N`);
+            }
+
+            // 速度箭头
+            if (physics.v > 0.01) {
+                drawArrow(totalMassCenter, blockY - 30, physics.v * velScale, 0, '#52c41a', `v=${physics.v.toFixed(1)}m/s`);
+            }
+            // 加速度箭头
+            if (physics.a > 0.01) {
+                drawArrow(totalMassCenter, blockY - 60, physics.a * accScale, 0, '#faad14', `a=${physics.a.toFixed(1)}m/s²`, true);
+            }
+
+            // 更新信息面板
+            infoPanel.innerHTML = `
+                <div class="phase-label">${showIsolate ? '隔离B受力视图' : '整体受力视图'}</div>
+                <div>加速度 a: ${physics.a.toFixed(2)} m/s²</div>
+                <div>AB间作用力 F_AB: ${physics.F_ab.toFixed(2)} N</div>
+                <div>速度 v: ${physics.v.toFixed(2)} m/s</div>
+                <div>位移 x: ${((physics.x - 100)/50).toFixed(2)} m</div>
+                <div>结论：F_AB仅与F有关，与μ无关</div>
+            `;
+        }
+
+        // 主循环
+        function animate() {
+            const now = performance.now();
+            const dt = Math.min((now - lastTime) / 1000, 0.1); // 限制最大dt，防止跳变
+            lastTime = now;
+            update(dt);
+            draw();
+            requestAnimationFrame(animate);
+        }
+
+        // 启动仿真
+        resetSim();
+        animate();
+    </script>
+</body>
+</html>
+```
+
+### 动画功能说明：
+1. **核心仿真逻辑**：完全符合题目物理公式，AB间作用力始终为F/3，与动摩擦因数μ无关，完美验证选项结论
+2. **视图切换**：支持整体受力/隔离B受力两种视图切换，对应整体法、隔离法两种分析方法
+3. **参数可调**：可通过滑块实时调整拉力F和动摩擦因数μ，直观观察参数变化对受力、加速度的影响
+4. **实时数据面板**：展示加速度、AB间作用力、速度、位移等核心物理量，明确标注核心结论
+5. **受力标注规范**：严格遵循配色要求，重力（黑）、支持力（蓝）、摩擦力（红）、拉力（橙）、速度（绿）、加速度（黄虚线）、内力（紫）全部符合视觉规范
+
+### 使用方法：
+直接保存为HTML文件双击即可运行，点击按钮控制播放/暂停、重置、切换视图，拖动滑块调整F和μ，观察物理量变化：
+- 调整F：AB间作用力同步变化，验证C选项正确
+- 调整μ：AB间作用力保持不变，验证D选项错误
+- 整体视图观察整体受力，隔离视图观察B的单独受力，掌握整体法与隔离法的应用
