@@ -1,0 +1,201 @@
+```html
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>斜面木块受力仿真</title>
+  <style>
+    body { margin: 0; padding: 20px; font-family: sans-serif; display: flex; flex-direction: column; align-items: center; background-color: #f0f2f5; }
+    canvas { background-color: #f8f9fa; border: 1px solid #ccc; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+    .controls { margin-top: 15px; display: flex; gap: 10px; }
+    button { padding: 8px 16px; font-size: 14px; border-radius: 4px; border: none; background-color: #409eff; color: white; cursor: pointer; }
+    button:hover { background-color: #69b1ff; }
+    #info { position: absolute; top: 20px; right: 20px; background: rgba(255,255,255,0.95); padding: 15px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); font-size: 14px; line-height: 1.8; min-width: 220px; }
+  </style>
+</head>
+<body>
+  <canvas id="physicsCanvas" width="800" height="500"></canvas>
+  <div id="info"></div>
+  <div class="controls">
+    <button onclick="togglePlay()">播放/暂停</button>
+    <button onclick="resetSim()">重置</button>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('physicsCanvas');
+    const ctx = canvas.getContext('2d');
+
+    // 全局物理参数
+    let isPlaying = true;
+    let theta = 30 * Math.PI / 180; // 初始倾角30度（弧度）
+    const minTheta = 10 * Math.PI / 180; // 最小倾角10度
+    const maxTheta = 40 * Math.PI / 180; // 最大倾角40度
+    let thetaDir = -1; // 角度变化方向：-1减小，1增大
+    const dTheta = 0.3 * Math.PI / 180; // 每帧角度变化量
+    const m = 1; // 木块质量 1kg
+    const g = 10; // 重力加速度 10m/s²
+    const forceScale = 12; // 力的比例尺：1N对应12像素
+    const blockWidth = 60;
+    const blockHeight = 40;
+    const slopeLength = 400;
+    const blockPosOnSlope = 160; // 木块距离斜面下端的距离
+
+    // 箭头绘制辅助函数
+    function drawArrow(x, y, dx, dy, color, label) {
+      const headLen = 10;
+      const angle = Math.atan2(dy, dx);
+      // 画箭身
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + dx, y + dy);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      // 画箭头
+      ctx.beginPath();
+      ctx.moveTo(x + dx, y + dy);
+      ctx.lineTo(x + dx - headLen * Math.cos(angle - Math.PI/6), y + dy - headLen * Math.sin(angle - Math.PI/6));
+      ctx.lineTo(x + dx - headLen * Math.cos(angle + Math.PI/6), y + dy - headLen * Math.sin(angle + Math.PI/6));
+      ctx.closePath();
+      ctx.fillStyle = color;
+      ctx.fill();
+      // 画标签
+      ctx.font = '16px sans-serif';
+      ctx.fillStyle = color;
+      const offsetX = dx > 0 ? 10 : (dx < 0 ? -30 : -25);
+      const offsetY = dy > 0 ? 20 : (dy < 0 ? -10 : 0);
+      ctx.fillText(label, x + dx + offsetX, y + dy + offsetY);
+    }
+
+    // 更新物理状态
+    function update(dt) {
+      if (!isPlaying) return;
+      theta += dTheta * thetaDir;
+      if (theta <= minTheta || theta >= maxTheta) thetaDir *= -1;
+    }
+
+    // 绘制画面
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // 计算斜面端点坐标
+      const slopeBottomX = 200, slopeBottomY = 400;
+      const slopeTopX = slopeBottomX + slopeLength * Math.cos(theta);
+      const slopeTopY = slopeBottomY - slopeLength * Math.sin(theta);
+
+      // 画地面
+      ctx.beginPath();
+      ctx.moveTo(50, 400);
+      ctx.lineTo(750, 400);
+      ctx.strokeStyle = '#333';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // 画斜面
+      ctx.beginPath();
+      ctx.moveTo(slopeBottomX, slopeBottomY);
+      ctx.lineTo(slopeTopX, slopeTopY);
+      ctx.strokeStyle = '#777';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+
+      // 计算木块质心坐标
+      const cx = slopeBottomX + blockPosOnSlope * Math.cos(theta);
+      const cy = slopeBottomY - blockPosOnSlope * Math.sin(theta);
+
+      // 画木块
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(theta);
+      ctx.fillStyle = '#444';
+      ctx.fillRect(-blockWidth/2, -blockHeight/2, blockWidth, blockHeight);
+      ctx.strokeStyle = '#222';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(-blockWidth/2, -blockHeight/2, blockWidth, blockHeight);
+      ctx.restore();
+
+      // 计算力的大小
+      const G = m * g;
+      const N = G * Math.cos(theta);
+      const f = G * Math.sin(theta);
+
+      // 画重力（黑色竖直向下）
+      drawArrow(cx, cy, 0, G * forceScale, '#000', `G=${G.toFixed(1)}N`);
+
+      // 画支持力（蓝色垂直斜面向上）
+      const Ndx = -Math.sin(theta) * N * forceScale;
+      const Ndy = -Math.cos(theta) * N * forceScale;
+      drawArrow(cx, cy, Ndx, Ndy, '#0066cc', `N=${N.toFixed(1)}N`);
+
+      // 画摩擦力（红色沿斜面向上）
+      const fdx = Math.cos(theta) * f * forceScale;
+      const fdy = -Math.sin(theta) * f * forceScale;
+      drawArrow(cx, cy, fdx, fdy, '#cc0000', `f=${f.toFixed(1)}N`);
+
+      // 画重力分力（灰色虚线）与平行四边形
+      const g1dx = -fdx, g1dy = -fdy; // 沿斜面向下的分力
+      const g2dx = -Ndx, g2dy = -Ndy; // 垂直斜面向下的分力
+      ctx.setLineDash([5,5]);
+      drawArrow(cx, cy, g1dx, g1dy, '#666', 'G₁=mg sinθ');
+      drawArrow(cx, cy, g2dx, g2dy, '#666', 'G₂=mg cosθ');
+      // 平行四边形辅助线
+      ctx.beginPath();
+      ctx.moveTo(cx + g1dx, cy + g1dy);
+      ctx.lineTo(cx + g1dx + g2dx, cy + g1dy + g2dy);
+      ctx.lineTo(cx + g2dx, cy + g2dy);
+      ctx.strokeStyle = '#aaa';
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // 更新信息面板
+      document.getElementById('info').innerHTML = `
+        <b>实时物理参数</b><br>
+        倾角 θ = ${(theta * 180/Math.PI).toFixed(1)}°<br>
+        重力 G = mg = ${G.toFixed(1)}N<br>
+        支持力 N = mg cosθ = ${N.toFixed(1)}N<br>
+        静摩擦力 f = mg sinθ = ${f.toFixed(1)}N<br>
+        <hr style="margin: 8px 0;">
+        <b>结论：</b><br>
+        θ减小 → sinθ减小 → f减小<br>
+        θ减小 → cosθ增大 → N增大
+      `;
+    }
+
+    // 主循环
+    let lastTime = 0;
+    function animate(timestamp) {
+      const dt = (timestamp - lastTime) / 1000;
+      lastTime = timestamp;
+      update(dt);
+      draw();
+      requestAnimationFrame(animate);
+    }
+
+    // 控制函数
+    function togglePlay() {
+      isPlaying = !isPlaying;
+    }
+    function resetSim() {
+      theta = 30 * Math.PI / 180;
+      thetaDir = -1;
+      isPlaying = true;
+    }
+
+    // 启动动画
+    animate(0);
+  </script>
+</body>
+</html>
+```
+
+### 功能说明：
+1. **动态演示**：斜面倾角在10°~40°之间缓慢循环变化，木块始终保持静止，直观展示受力随倾角的变化规律
+2. **受力标注**：
+   - 黑色箭头：重力G（大小恒定）
+   - 蓝色箭头：支持力N（随cosθ增大而增大）
+   - 红色箭头：静摩擦力f（随sinθ减小而减小）
+   - 灰色虚线：重力的两个效果分力，平行四边形直观展示受力平衡
+3. **交互控制**：支持播放/暂停、重置功能，右上角实时显示物理参数与结论
+4. **完全符合题目考点**：直观验证选项C的正确性，清晰展示重力分解、共点力平衡的知识点
+
+直接保存为HTML文件双击即可运行，无需任何外部依赖。
