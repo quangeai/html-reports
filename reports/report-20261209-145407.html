@@ -1,0 +1,248 @@
+```html
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>连接体受力分析动画</title>
+    <style>
+        body { margin: 0; padding: 20px; font-family: '微软雅黑', sans-serif; display: flex; flex-direction: column; align-items: center; background-color: #f0f2f5; }
+        .title { width: 800px; margin-bottom: 15px; font-size: 16px; line-height: 1.5; }
+        canvas { background-color: #f8f9fa; border: 1px solid #ccc; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+        .controls { margin-top: 15px; display: flex; gap: 15px; align-items: center; flex-wrap: wrap; width: 800px; }
+        .control-group { display: flex; align-items: center; gap: 5px; }
+        button { padding: 6px 12px; cursor: pointer; border: none; border-radius: 4px; background-color: #1890ff; color: white; }
+        button:hover { background-color: #40a9ff; }
+        .data-panel { position: absolute; top: 20px; right: 20px; background-color: rgba(255,255,255,0.9); padding: 10px 15px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.15); font-size: 14px; line-height: 1.8; min-width: 180px; }
+    </style>
+</head>
+<body>
+<div class="title">
+    <h3>连接体受力分析题</h3>
+    <p>水平地面上有质量分别为2m和m的物块A、B，两者与地面的动摩擦因数均为μ。现用水平恒力F拉动物块A，使A、B一起向右做匀加速直线运动。</p>
+    <p>正确结论：加速度a=F/(3m)-μg；A对B的作用力F<sub>AB</sub>=F/3，与μ无关，增大F则F<sub>AB</sub>增大</p>
+</div>
+
+<canvas id="physicsCanvas" width="800" height="500"></canvas>
+
+<div class="data-panel" id="dataPanel">
+    <div>拉力F: <span id="F_val">6</span> N</div>
+    <div>动摩擦因数μ: <span id="mu_val">0.1</span></div>
+    <div>加速度a: <span id="a_val">1.00</span> m/s²</div>
+    <div>A对B的作用力F<sub>AB</sub>: <span id="fab_val">2.00</span> N</div>
+    <div>总摩擦力f<sub>总</sub>: <span id="f_total_val">3.00</span> N</div>
+    <div>速度v: <span id="v_val">0.00</span> m/s</div>
+    <div>位移x: <span id="x_val">0.00</span> m</div>
+</div>
+
+<div class="controls">
+    <button onclick="togglePlay()">播放/暂停</button>
+    <button onclick="resetSim()">重置</button>
+    <button onclick="toggleView()">切换视图: <span id="viewText">整体视图</span></button>
+    <div class="control-group">
+        <label>拉力F:</label>
+        <input type="range" id="F_slider" min="3" max="15" step="0.5" value="6" oninput="updateF(this.value)">
+    </div>
+    <div class="control-group">
+        <label>动摩擦因数μ:</label>
+        <input type="range" id="mu_slider" min="0" max="0.5" step="0.01" value="0.1" oninput="updateMu(this.value)">
+    </div>
+</div>
+
+<script>
+const canvas = document.getElementById('physicsCanvas');
+const ctx = canvas.getContext('2d');
+const scale = 50; // 1米对应50像素
+const forceScale = 10; // 1N对应10像素箭头长度
+
+// 物理参数
+let physics = {
+    m: 1, // 单位质量1kg
+    g: 10, // 重力加速度
+    F: 6, // 拉力N
+    mu: 0.1, // 动摩擦因数
+    x: 100, // 整体x坐标(px)
+    y: 300, // 整体y坐标(px)
+    v: 0, // 速度m/s
+    a: 0, // 加速度m/s²
+    F_AB: 2, // A对B的作用力N
+    f_total: 3 // 总摩擦力N
+};
+
+let isPlaying = true;
+let lastTime = Date.now();
+let viewMode = 'overall'; // overall / isolate
+
+// 绘制箭头辅助函数
+function drawArrow(x, y, dx, dy, color, label, isDashed = false) {
+    const endX = x + dx * forceScale;
+    const endY = y + dy * forceScale;
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = 2;
+    if (isDashed) ctx.setLineDash([5, 3]);
+    // 画线
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(endX, endY);
+    ctx.stroke();
+    // 画箭头头部
+    const headLength = 8;
+    const angle = Math.atan2(dy, dx);
+    ctx.beginPath();
+    ctx.moveTo(endX, endY);
+    ctx.lineTo(endX - headLength * Math.cos(angle - Math.PI / 6), endY - headLength * Math.sin(angle - Math.PI / 6));
+    ctx.lineTo(endX - headLength * Math.cos(angle + Math.PI / 6), endY - headLength * Math.sin(angle + Math.PI / 6));
+    ctx.closePath();
+    ctx.fill();
+    // 画标签
+    ctx.fillText(label, endX + 10 * Math.cos(angle), endY + 10 * Math.sin(angle));
+    ctx.restore();
+}
+
+// 更新物理状态
+function update() {
+    const now = Date.now();
+    const dt = (now - lastTime) / 1000;
+    lastTime = now;
+    if (!isPlaying) return;
+
+    // 计算加速度
+    physics.a = (physics.F - physics.mu * 3 * physics.m * physics.g) / (3 * physics.m);
+    physics.F_AB = physics.F / 3;
+    physics.f_total = physics.mu * 3 * physics.m * physics.g;
+
+    // 更新运动状态
+    physics.v += physics.a * dt;
+    physics.x += physics.v * dt * scale;
+
+    // 超出边界重置位置
+    if (physics.x > 600) {
+        physics.x = 100;
+        physics.v = 0;
+    }
+
+    // 更新数据面板
+    updateDataPanel();
+}
+
+// 绘制场景
+function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // 画地面
+    ctx.fillStyle = '#999';
+    ctx.fillRect(0, 350, canvas.width, 10);
+    for (let i = 0; i < canvas.width; i += 20) {
+        ctx.beginPath();
+        ctx.moveTo(i, 350);
+        ctx.lineTo(i + 10, 360);
+        ctx.strokeStyle = '#777';
+        ctx.stroke();
+    }
+
+    const aWidth = 80; // A的宽度
+    const bWidth = 40; // B的宽度
+    const height = 50; // 高度
+    const aCenterX = physics.x + aWidth / 2;
+    const bCenterX = physics.x + aWidth + bWidth / 2;
+    const centerY = physics.y + height / 2;
+
+    // 画物块A
+    ctx.fillStyle = viewMode === 'isolate' ? 'rgba(100,100,100,0.4)' : '#444';
+    ctx.fillRect(physics.x, physics.y, aWidth, height);
+    ctx.fillStyle = 'white';
+    ctx.fillText('A (2m)', physics.x + 20, physics.y + 30);
+
+    // 画物块B
+    ctx.fillStyle = '#444';
+    ctx.fillRect(physics.x + aWidth, physics.y, bWidth, height);
+    ctx.fillStyle = 'white';
+    ctx.fillText('B (m)', physics.x + aWidth + 5, physics.y + 30);
+
+    if (viewMode === 'overall') {
+        // 整体受力
+        const totalCenterX = physics.x + (aWidth + bWidth) / 2;
+        // 拉力F 橙色
+        drawArrow(physics.x - 20, centerY, physics.F, 0, '#fa8c16', `F=${physics.F.toFixed(1)}N`);
+        // 总摩擦力 红色
+        drawArrow(totalCenterX, centerY + 20, -physics.f_total, 0, '#f5222d', `f总=${physics.f_total.toFixed(1)}N`);
+        // 总重力 黑色
+        drawArrow(totalCenterX, centerY, 0, 3 * physics.m * physics.g * 0.5, '#000', `G=3mg`);
+        // 总支持力 蓝色
+        drawArrow(totalCenterX, centerY, 0, -3 * physics.m * physics.g * 0.5, '#1890ff', `N=3mg`);
+    } else {
+        // 隔离B受力
+        // F_AB 紫色
+        drawArrow(bCenterX, centerY, physics.F_AB, 0, '#722ed1', `FAB=${physics.F_AB.toFixed(1)}N`);
+        // B的摩擦力 红色
+        const fB = physics.mu * physics.m * physics.g;
+        drawArrow(bCenterX, centerY + 20, -fB, 0, '#f5222d', `fB=${fB.toFixed(1)}N`);
+        // B的重力 黑色
+        drawArrow(bCenterX, centerY, 0, physics.m * physics.g * 0.5, '#000', `G=mg`);
+        // B的支持力 蓝色
+        drawArrow(bCenterX, centerY, 0, -physics.m * physics.g * 0.5, '#1890ff', `N=mg`);
+    }
+
+    // 速度箭头 绿色
+    if (Math.abs(physics.v) > 0.1) {
+        drawArrow(physics.x + (aWidth + bWidth) / 2, physics.y - 30, physics.v * 2, 0, '#52c41a', `v=${physics.v.toFixed(1)}m/s`);
+    }
+    // 加速度箭头 黄色虚线
+    if (Math.abs(physics.a) > 0.05) {
+        drawArrow(physics.x + (aWidth + bWidth) / 2, physics.y - 60, physics.a * 10, 0, '#faad14', `a=${physics.a.toFixed(1)}m/s²`, true);
+    }
+}
+
+// 更新数据面板
+function updateDataPanel() {
+    document.getElementById('F_val').textContent = physics.F.toFixed(1);
+    document.getElementById('mu_val').textContent = physics.mu.toFixed(2);
+    document.getElementById('a_val').textContent = physics.a.toFixed(2);
+    document.getElementById('fab_val').textContent = physics.F_AB.toFixed(2);
+    document.getElementById('f_total_val').textContent = physics.f_total.toFixed(2);
+    document.getElementById('v_val').textContent = physics.v.toFixed(2);
+    document.getElementById('x_val').textContent = ((physics.x - 100) / scale).toFixed(2);
+}
+
+// 控制函数
+function togglePlay() {
+    isPlaying = !isPlaying;
+    lastTime = Date.now();
+}
+
+function resetSim() {
+    physics.x = 100;
+    physics.v = 0;
+    lastTime = Date.now();
+}
+
+function toggleView() {
+    viewMode = viewMode === 'overall' ? 'isolate' : 'overall';
+    document.getElementById('viewText').textContent = viewMode === 'overall' ? '整体视图' : '隔离B视图';
+}
+
+function updateF(val) {
+    physics.F = parseFloat(val);
+    updateDataPanel();
+}
+
+function updateMu(val) {
+    physics.mu = parseFloat(val);
+    updateDataPanel();
+}
+
+// 动画主循环
+function animate() {
+    update();
+    draw();
+    requestAnimationFrame(animate);
+}
+
+// 初始化
+animate();
+updateDataPanel();
+</script>
+</body>
+</html>
+```
