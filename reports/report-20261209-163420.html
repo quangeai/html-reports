@@ -1,0 +1,229 @@
+```html
+<!DOCTYPE html>
+<html>
+<head>
+<style>
+  body { margin: 0; padding: 20px; font-family: sans-serif; display: flex; flex-direction: column; align-items: center; background-color: #f0f2f5; }
+  canvas { background-color: #ffffff; border: 1px solid #ccc; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+  .controls { margin-top: 15px; display: flex; gap: 10px; }
+  button { padding: 8px 16px; cursor: pointer; border: none; border-radius: 4px; background-color: #4285f4; color: white; font-size: 14px; }
+  button:hover { background-color: #3367d6; }
+  .info-panel { position: absolute; top: 30px; right: 30px; background: rgba(255,255,255,0.9); padding: 15px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); font-size: 14px; line-height: 1.6; }
+  .stage-label { position: absolute; top: 30px; left: 30px; background: rgba(255,255,255,0.9); padding: 10px 15px; border-radius: 8px; font-weight: bold; color: #333; }
+</style>
+</head>
+<body>
+  <div class="stage-label" id="stageLabel">当前阶段：初始状态 (θ=30°)</div>
+  <canvas id="physicsCanvas" width="800" height="500"></canvas>
+  <div class="info-panel" id="infoPanel">
+    <div>倾角 θ: <span id="thetaVal">30.0</span>°</div>
+    <div>静摩擦力 f: <span id="fVal">0.50</span> mg</div>
+    <div>支持力 N: <span id="nVal">0.87</span> mg</div>
+    <div>速度 v: 0 m/s</div>
+    <div>加速度 a: 0 m/s²</div>
+  </div>
+  <div class="controls">
+    <button onclick="togglePlay()">暂停/播放</button>
+    <button onclick="resetSim()">重置</button>
+  </div>
+
+<script>
+  const canvas = document.getElementById('physicsCanvas');
+  const ctx = canvas.getContext('2d');
+
+  // 全局缩放比例
+  const PX_PER_METER = 60;
+  const PX_PER_NEWTON = 25;
+  const g = 10;
+  const m = 1;
+  const mg = m * g;
+
+  // 物理状态
+  let state = {
+    theta: 30 * Math.PI / 180,
+    thetaStart: 30 * Math.PI / 180,
+    thetaEnd: 0,
+    time: 0,
+    duration: 6, // 6秒完成倾角变化
+    playing: true
+  };
+
+  // 坐标转换：物理坐标 -> 屏幕坐标
+  function toScreen(phyX, phyY) {
+    const baseX = 150;
+    const baseY = 380;
+    return {
+      x: baseX + phyX * PX_PER_METER,
+      y: baseY - phyY * PX_PER_METER
+    };
+  }
+
+  // 绘制箭头辅助函数
+  function drawArrow(startX, startY, dx, dy, color, label, offsetX = 0, offsetY = 0) {
+    const headLen = 8;
+    const angle = Math.atan2(dy, dx);
+    
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = 2;
+    
+    // 箭头线
+    ctx.beginPath();
+    ctx.moveTo(startX + offsetX, startY + offsetY);
+    ctx.lineTo(startX + dx + offsetX, startY + dy + offsetY);
+    ctx.stroke();
+    
+    // 箭头头部
+    ctx.beginPath();
+    ctx.moveTo(startX + dx + offsetX, startY + dy + offsetY);
+    ctx.lineTo(
+      startX + dx - headLen * Math.cos(angle - Math.PI/6) + offsetX,
+      startY + dy - headLen * Math.sin(angle - Math.PI/6) + offsetY
+    );
+    ctx.lineTo(
+      startX + dx - headLen * Math.cos(angle + Math.PI/6) + offsetX,
+      startY + dy - headLen * Math.sin(angle + Math.PI/6) + offsetY
+    );
+    ctx.closePath();
+    ctx.fill();
+    
+    // 标签
+    if (label) {
+      ctx.font = 'bold 14px sans-serif';
+      ctx.fillText(label, startX + dx/2 + offsetX + 10, startY + dy/2 + offsetY - 5);
+    }
+  }
+
+  function update(dt) {
+    if (!state.playing) return;
+    
+    state.time += dt / 1000;
+    const t = Math.min(state.time / state.duration, 1);
+    
+    // 线性插值倾角从30°到0°
+    state.theta = state.thetaStart * (1 - t) + state.thetaEnd * t;
+    
+    // 更新UI
+    const thetaDeg = state.theta * 180 / Math.PI;
+    const f = mg * Math.sin(state.theta);
+    const n = mg * Math.cos(state.theta);
+    
+    document.getElementById('thetaVal').textContent = thetaDeg.toFixed(1);
+    document.getElementById('fVal').textContent = (f/mg).toFixed(2);
+    document.getElementById('nVal').textContent = (n/mg).toFixed(2);
+    
+    // 更新阶段标签
+    let stageText;
+    if (thetaDeg > 20) {
+      stageText = "当前阶段：初始状态 (θ≈30°)";
+    } else if (thetaDeg > 5) {
+      stageText = "当前阶段：倾角减小中 (θ≈15°)";
+    } else {
+      stageText = "当前阶段：倾角为0° (水平面)";
+    }
+    document.getElementById('stageLabel').textContent = stageText;
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    
+    const theta = state.theta;
+    const blockSize = 1.2; // 木块大小（米）
+    const blockCenterX = 3; // 木块在斜面上的位置
+    const blockCenterY = blockCenterX * Math.tan(theta);
+    
+    const center = toScreen(blockCenterX, blockCenterY);
+    
+    // 绘制斜面
+    ctx.beginPath();
+    ctx.moveTo(50, toScreen(0,0).y);
+    ctx.lineTo(750, toScreen(0,0).y - 700 * Math.tan(theta));
+    ctx.strokeStyle = '#888';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+    
+    // 绘制斜面填充
+    ctx.beginPath();
+    ctx.moveTo(50, toScreen(0,0).y);
+    ctx.lineTo(750, toScreen(0,0).y - 700 * Math.tan(theta));
+    ctx.lineTo(750, 500);
+    ctx.lineTo(50, 500);
+    ctx.closePath();
+    ctx.fillStyle = '#e0e0e0';
+    ctx.fill();
+    
+    // 绘制木块
+    const halfW = (blockSize/2) * PX_PER_METER;
+    const halfH = (blockSize/3) * PX_PER_METER;
+    ctx.save();
+    ctx.translate(center.x, center.y);
+    ctx.rotate(-theta);
+    ctx.fillStyle = '#555';
+    ctx.fillRect(-halfW, -halfH, halfW*2, halfH*2);
+    ctx.restore();
+    
+    // 计算各力的矢量
+    const Fg = mg * PX_PER_NEWTON;
+    const Ff = mg * Math.sin(theta) * PX_PER_NEWTON;
+    const Fn = mg * Math.cos(theta) * PX_PER_NEWTON;
+    
+    // 重力G（竖直向下）
+    drawArrow(center.x, center.y, 0, Fg, '#000000', 'G', 0, 0);
+    
+    // 支持力N（垂直斜面向上）
+    const nDx = -Math.sin(theta) * Fn;
+    const nDy = Math.cos(theta) * Fn;
+    drawArrow(center.x, center.y, nDx, nDy, '#1a73e8', 'N', 5, 0);
+    
+    // 静摩擦力f（沿斜面向上）
+    const fDx = Math.cos(theta) * Ff;
+    const fDy = Math.sin(theta) * Ff;
+    drawArrow(center.x, center.y, fDx, fDy, '#ea4335', 'f', 0, -5);
+    
+    // 绘制辅助标注
+    ctx.font = '16px sans-serif';
+    ctx.fillStyle = '#333';
+    ctx.fillText('f = mg·sinθ', 550, 100);
+    ctx.fillText('N = mg·cosθ', 550, 130);
+    ctx.fillText('F合 = 0', 550, 160);
+    
+    // 提示文字
+    if (state.theta > 0.01) {
+      ctx.fillStyle = '#666';
+      ctx.font = '14px sans-serif';
+      ctx.fillText('θ减小 → sinθ减小 → f减小', 550, 200);
+      ctx.fillText('θ减小 → cosθ增大 → N增大', 550, 225);
+    } else {
+      ctx.fillStyle = '#34a853';
+      ctx.font = '16px sans-serif';
+      ctx.fillText('θ=0时：f=0，N=mg', 550, 200);
+    }
+  }
+
+  let lastTime = 0;
+  function animate(timestamp) {
+    const dt = lastTime ? timestamp - lastTime : 16;
+    lastTime = timestamp;
+    
+    update(dt);
+    draw();
+    
+    requestAnimationFrame(animate);
+  }
+
+  function togglePlay() {
+    state.playing = !state.playing;
+  }
+
+  function resetSim() {
+    state.time = 0;
+    state.theta = state.thetaStart;
+    state.playing = true;
+  }
+
+  // 启动动画
+  requestAnimationFrame(animate);
+</script>
+</body>
+</html>
+```
