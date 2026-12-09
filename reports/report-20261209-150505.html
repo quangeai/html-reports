@@ -1,0 +1,285 @@
+```html
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>连接体受力分析动画</title>
+<style>
+body {font-family: Arial, sans-serif; margin: 20px; background: #fff;}
+.control-bar {margin-bottom: 10px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap;}
+button {padding: 8px 12px; cursor: pointer; border-radius: 4px; border: 1px solid #ccc; background: #f5f5f5;}
+.slider-group {display: flex; align-items: center; gap: 5px;}
+canvas {border: 1px solid #ccc; background: #f0f0f0; display: block;}
+.data-panel {position: absolute; top: 80px; right: 30px; background: rgba(255,255,255,0.95); padding: 10px 15px; border-radius: 6px; font-size: 14px; line-height: 1.8; min-width: 200px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);}
+.state-indicator {font-weight: bold; color: #d32f2f; margin-left: 20px;}
+</style>
+</head>
+<body>
+<div class="control-bar">
+  <button id="playBtn">播放</button>
+  <button id="resetBtn">重置</button>
+  <button id="toggleViewBtn">切换整体/隔离B视图</button>
+  <div class="slider-group">
+    <label>拉力F (N):</label>
+    <input type="range" id="fSlider" min="0" max="30" step="0.5" value="15">
+    <span id="fValue">15</span>
+  </div>
+  <div class="slider-group">
+    <label>动摩擦因数μ:</label>
+    <input type="range" id="muSlider" min="0" max="0.5" step="0.01" value="0.2">
+    <span id="muValue">0.2</span>
+  </div>
+  <div class="state-indicator" id="stateIndicator">当前：整体视图</div>
+</div>
+<canvas id="canvas" width="800" height="500"></canvas>
+<div class="data-panel" id="dataPanel">
+  <div>加速度a: <span id="aVal">0</span> m/s²</div>
+  <div>A对B的作用力F<sub>AB</sub>: <span id="fabVal">0</span> N</div>
+  <div>速度v: <span id="vVal">0</span> m/s</div>
+  <div>位移x: <span id="xVal">0</span> m</div>
+</div>
+
+<script>
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+const playBtn = document.getElementById('playBtn');
+const resetBtn = document.getElementById('resetBtn');
+const toggleViewBtn = document.getElementById('toggleViewBtn');
+const fSlider = document.getElementById('fSlider');
+const fValue = document.getElementById('fValue');
+const muSlider = document.getElementById('muSlider');
+const muValue = document.getElementById('muValue');
+const stateIndicator = document.getElementById('stateIndicator');
+const aVal = document.getElementById('aVal');
+const fabVal = document.getElementById('fabVal');
+const vVal = document.getElementById('vVal');
+const xVal = document.getElementById('xVal');
+
+// 物理常量
+const SCALE = 5; // 1N对应5像素
+const M = 1; // 单位质量m=1kg
+const G = 10; // 重力加速度m/s²
+const BLOCK_A_WIDTH = 80;
+const BLOCK_B_WIDTH = 40;
+const BLOCK_HEIGHT = 60;
+const GROUND_Y = 400; // 地面Y坐标
+
+// 物理状态
+let isPlaying = false;
+let viewMode = 'whole'; // whole整体 / isolate隔离B
+let F = 15; // 拉力N
+let mu = 0.2; // 动摩擦因数
+let posX = 100; // 整体左边界X坐标
+let v = 0; // 速度m/s
+let a = 0; // 加速度m/s²
+let F_AB = 0; // A对B的作用力N
+let lastTime = 0;
+
+// 绘制箭头辅助函数
+function drawArrow(x, y, dx, dy, color, label, isDashed = false) {
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = 2;
+  if (isDashed) ctx.setLineDash([5, 3]);
+  
+  // 绘制主线
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.lineTo(x + dx, y + dy);
+  ctx.stroke();
+  
+  // 绘制箭头头部
+  const headLen = 10;
+  const angle = Math.atan2(dy, dx);
+  ctx.beginPath();
+  ctx.moveTo(x + dx, y + dy);
+  ctx.lineTo(x + dx - headLen * Math.cos(angle - Math.PI/6), y + dy - headLen * Math.sin(angle - Math.PI/6));
+  ctx.lineTo(x + dx - headLen * Math.cos(angle + Math.PI/6), y + dy - headLen * Math.sin(angle + Math.PI/6));
+  ctx.closePath();
+  ctx.fill();
+  
+  // 绘制标签
+  if (label) {
+    ctx.font = '14px Arial';
+    const offsetX = dx > 0 ? 5 : dx < 0 ? -25 : 0;
+    const offsetY = dy > 0 ? 20 : dy < 0 ? -10 : 0;
+    ctx.fillText(label, x + dx + offsetX, y + dy + offsetY);
+  }
+  ctx.restore();
+}
+
+// 更新物理参数
+function updatePhysics(dt) {
+  const totalMass = 3 * M;
+  const totalFriction = mu * totalMass * G;
+  
+  if (F <= totalFriction) {
+    a = 0;
+    v = 0;
+    F_AB = F / 3; // 静止时仍符合比例关系
+  } else {
+    a = (F - totalFriction) / totalMass;
+    F_AB = F / 3; // 题目核心结论：内力与μ无关
+    v += a * dt;
+    posX += v * dt;
+  }
+  
+  // 更新面板数据
+  aVal.textContent = a.toFixed(2);
+  fabVal.textContent = F_AB.toFixed(2);
+  vVal.textContent = v.toFixed(2);
+  xVal.textContent = (posX - 100).toFixed(2);
+}
+
+// 绘制场景
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  
+  // 绘制地面
+  ctx.strokeStyle = '#333';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(0, GROUND_Y);
+  ctx.lineTo(canvas.width, GROUND_Y);
+  ctx.stroke();
+  // 地面纹理
+  for (let x = 0; x < canvas.width; x += 20) {
+    ctx.beginPath();
+    ctx.moveTo(x, GROUND_Y);
+    ctx.lineTo(x + 10, GROUND_Y + 10);
+    ctx.stroke();
+  }
+  
+  const aX = posX;
+  const bX = posX + BLOCK_A_WIDTH;
+  const blockY = GROUND_Y - BLOCK_HEIGHT;
+  
+  if (viewMode === 'whole') {
+    // 绘制整体A+B
+    ctx.fillStyle = '#444';
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 2;
+    ctx.fillRect(aX, blockY, BLOCK_A_WIDTH + BLOCK_B_WIDTH, BLOCK_HEIGHT);
+    ctx.strokeRect(aX, blockY, BLOCK_A_WIDTH + BLOCK_B_WIDTH, BLOCK_HEIGHT);
+    ctx.fillStyle = '#fff';
+    ctx.font = '16px Arial';
+    ctx.fillText('A', aX + 30, blockY + 35);
+    ctx.fillText('B', aX + 100, blockY + 35);
+    
+    const centerX = aX + (BLOCK_A_WIDTH + BLOCK_B_WIDTH) / 2;
+    const centerY = blockY + BLOCK_HEIGHT / 2;
+    
+    // 重力G 黑色向下
+    drawArrow(centerX, centerY, 0, 3*M*G*SCALE, '#000', 'G=3mg');
+    // 支持力N 蓝色向上
+    drawArrow(centerX, centerY, 0, -3*M*G*SCALE, '#2196f3', 'N=3mg');
+    // 摩擦力f 红色向左
+    const friction = mu * 3*M*G;
+    drawArrow(centerX, centerY, -friction * SCALE, 0, '#f44336', `f=${friction.toFixed(1)}N`);
+    // 拉力F 橙色向右
+    drawArrow(centerX, centerY, F * SCALE, 0, '#ff9800', `F=${F.toFixed(1)}N`);
+    // 加速度a 黄色虚线向右
+    drawArrow(centerX, centerY + 25, a * SCALE * 2, 0, '#fbc02d', `a=${a.toFixed(2)}m/s²`, true);
+    // 速度v 绿色向右
+    drawArrow(centerX, centerY - 25, v * SCALE * 2, 0, '#4caf50', `v=${v.toFixed(2)}m/s`);
+  } else {
+    // 隔离B视图
+    ctx.fillStyle = '#444';
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 2;
+    ctx.fillRect(bX, blockY, BLOCK_B_WIDTH, BLOCK_HEIGHT);
+    ctx.strokeRect(bX, blockY, BLOCK_B_WIDTH, BLOCK_HEIGHT);
+    ctx.fillStyle = '#fff';
+    ctx.font = '16px Arial';
+    ctx.fillText('B', bX + 15, blockY + 35);
+    
+    const centerX = bX + BLOCK_B_WIDTH / 2;
+    const centerY = blockY + BLOCK_HEIGHT / 2;
+    
+    // 重力G 黑色向下
+    drawArrow(centerX, centerY, 0, M*G*SCALE, '#000', 'G=mg');
+    // 支持力N 蓝色向上
+    drawArrow(centerX, centerY, 0, -M*G*SCALE, '#2196f3', 'N=mg');
+    // 摩擦力f_B 红色向左
+    const frictionB = mu * M * G;
+    drawArrow(centerX, centerY, -frictionB * SCALE, 0, '#f44336', `f_B=${frictionB.toFixed(1)}N`);
+    // A对B的作用力F_AB 橙色向右
+    drawArrow(centerX, centerY, F_AB * SCALE, 0, '#ff9800', `F_AB=${F_AB.toFixed(2)}N`);
+    // 加速度a 黄色虚线向右
+    drawArrow(centerX, centerY + 25, a * SCALE * 2, 0, '#fbc02d', `a=${a.toFixed(2)}m/s²`, true);
+    // 速度v 绿色向右
+    drawArrow(centerX, centerY - 25, v * SCALE * 2, 0, '#4caf50', `v=${v.toFixed(2)}m/s`);
+    
+    // 半透明绘制A
+    ctx.globalAlpha = 0.3;
+    ctx.fillRect(aX, blockY, BLOCK_A_WIDTH, BLOCK_HEIGHT);
+    ctx.strokeRect(aX, blockY, BLOCK_A_WIDTH, BLOCK_HEIGHT);
+    ctx.fillStyle = '#fff';
+    ctx.fillText('A', aX + 30, blockY + 35);
+    ctx.globalAlpha = 1;
+  }
+}
+
+// 动画主循环
+function animate(timestamp) {
+  if (!lastTime) lastTime = timestamp;
+  const dt = (timestamp - lastTime) / 1000; // 转换为秒
+  lastTime = timestamp;
+  
+  if (isPlaying) updatePhysics(dt);
+  draw();
+  
+  requestAnimationFrame(animate);
+}
+
+// 事件绑定
+playBtn.addEventListener('click', () => {
+  isPlaying = !isPlaying;
+  playBtn.textContent = isPlaying ? '暂停' : '播放';
+});
+
+resetBtn.addEventListener('click', () => {
+  isPlaying = false;
+  playBtn.textContent = '播放';
+  posX = 100;
+  v = 0;
+  lastTime = 0;
+  updatePhysics(0);
+});
+
+toggleViewBtn.addEventListener('click', () => {
+  viewMode = viewMode === 'whole' ? 'isolate' : 'whole';
+  stateIndicator.textContent = `当前：${viewMode === 'whole' ? '整体视图' : '隔离B视图'}`;
+});
+
+fSlider.addEventListener('input', (e) => {
+  F = parseFloat(e.target.value);
+  fValue.textContent = F.toFixed(1);
+  updatePhysics(0);
+});
+
+muSlider.addEventListener('input', (e) => {
+  mu = parseFloat(e.target.value);
+  muValue.textContent = mu.toFixed(2);
+  updatePhysics(0);
+});
+
+// 初始化启动
+updatePhysics(0);
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>
+```
+
+### 功能说明：
+1. 支持**整体法/隔离法视图切换**，直观展示两种分析方法的受力差异
+2. 可动态调整拉力F和动摩擦因数μ，实时观察内力F_AB的变化：
+   - 增大F时F_AB同步增大（验证选项C正确）
+   - 调整μ时F_AB保持不变（验证选项D错误）
+3. 实时显示加速度、内力、速度、位移等物理量，数值计算完全符合题干推导结论
+4. 所有受力箭头严格从质心出发，长度与力的大小成正比，配色符合物理受力分析规范
+5. 支持播放/暂停、重置功能，动画流畅无卡顿
+
+直接保存为HTML文件双击即可运行，无需任何外部依赖。
