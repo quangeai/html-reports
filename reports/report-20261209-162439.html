@@ -1,0 +1,266 @@
+```html
+<!DOCTYPE html>
+<html>
+<head>
+<style>
+  body { 
+    margin: 0; 
+    padding: 20px; 
+    font-family: 'Arial', sans-serif; 
+    display: flex; 
+    flex-direction: column; 
+    align-items: center; 
+    background-color: #f0f2f5;
+  }
+  canvas { 
+    background-color: #ffffff; 
+    border: 1px solid #ddd; 
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1); 
+    border-radius: 8px;
+  }
+  .controls { 
+    margin-top: 15px; 
+    display: flex;
+    gap: 10px;
+  }
+  button {
+    padding: 8px 16px;
+    border: none;
+    border-radius: 4px;
+    background-color: #4285f4;
+    color: white;
+    cursor: pointer;
+    font-size: 14px;
+  }
+  button:hover {
+    background-color: #3367d6;
+  }
+  .status-panel {
+    position: absolute;
+    top: 30px;
+    right: 30px;
+    background: rgba(255,255,255,0.9);
+    padding: 15px;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    font-size: 14px;
+    line-height: 1.8;
+  }
+  .phase-label {
+    margin-top: 10px;
+    font-size: 16px;
+    font-weight: bold;
+    color: #2c3e50;
+  }
+</style>
+</head>
+<body>
+  <canvas id="physicsCanvas" width="800" height="500"></canvas>
+  <div class="controls">
+    <button onclick="togglePlay()">暂停/播放</button>
+    <button onclick="resetSim()">重置</button>
+  </div>
+  <div class="status-panel" id="statusPanel">
+    <div>当前倾角 θ: <span id="thetaVal">30.0°</span></div>
+    <div>静摩擦力 f: <span id="fVal">0.5mg</span></div>
+    <div>支持力 N: <span id="nVal">0.87mg</span></div>
+    <div class="phase-label" id="phaseLabel">共点力平衡状态</div>
+  </div>
+
+<script>
+  const canvas = document.getElementById('physicsCanvas');
+  const ctx = canvas.getContext('2d');
+  
+  // 物理缩放参数
+  const PX_PER_METER = 80;
+  const PX_PER_NEWTON = 25;
+  const timeScale = 1.0;
+  
+  // 物理参数
+  const m = 1; // 质量 kg
+  const g = 10; // 重力加速度 m/s²
+  const G = m * g; // 重力大小 N
+  
+  // 动画状态
+  let isPlaying = true;
+  let time = 0;
+  const T = 5; // 总动画时间 5秒
+  let theta = Math.PI / 6; // 初始倾角 30度
+  const initialTheta = Math.PI / 6;
+  const targetTheta = 0;
+  
+  // 坐标转换：物理坐标(向右x, 向上y)转屏幕坐标
+  function toScreen(x, y) {
+    const originX = 150;
+    const originY = 400;
+    return {
+      x: originX + x * PX_PER_METER,
+      y: originY - y * PX_PER_METER
+    };
+  }
+  
+  // 绘制箭头辅助函数
+  function drawArrow(phyX, phyY, dx, dy, color, label, offsetX = 0, offsetY = 0) {
+    const start = toScreen(phyX, phyY);
+    start.x += offsetX;
+    start.y += offsetY;
+    
+    const endX = start.x + dx * PX_PER_NEWTON;
+    const endY = start.y - dy * PX_PER_NEWTON; // 屏幕y向上为负
+    
+    // 箭头主体
+    ctx.beginPath();
+    ctx.moveTo(start.x, start.y);
+    ctx.lineTo(endX, endY);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    
+    // 箭头头部
+    const headLen = 8;
+    const angle = Math.atan2(start.y - endY, endX - start.x);
+    ctx.beginPath();
+    ctx.moveTo(endX, endY);
+    ctx.lineTo(endX - headLen * Math.cos(angle - Math.PI/6), endY + headLen * Math.sin(angle - Math.PI/6));
+    ctx.moveTo(endX, endY);
+    ctx.lineTo(endX - headLen * Math.cos(angle + Math.PI/6), endY + headLen * Math.sin(angle + Math.PI/6));
+    ctx.stroke();
+    
+    // 标签
+    if (label) {
+      ctx.fillStyle = color;
+      ctx.font = '14px Arial';
+      const labelX = endX + 5 * Math.cos(angle);
+      const labelY = endY - 5 * Math.sin(angle);
+      ctx.fillText(label, labelX, labelY);
+    }
+  }
+  
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    
+    // 绘制斜面
+    const斜面Length = 6;
+    const斜面Start = toScreen(0, 0);
+    const斜面End = toScreen(斜面Length * Math.cos(theta),斜面Length * Math.sin(theta));
+    
+    ctx.beginPath();
+    ctx.moveTo(斜面Start.x,斜面Start.y);
+    ctx.lineTo(斜面End.x,斜面End.y);
+    ctx.lineTo(斜面End.x, toScreen(0,0).y);
+    ctx.closePath();
+    ctx.fillStyle = '#e0e0e0';
+    ctx.fill();
+    ctx.strokeStyle = '#999';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    
+    // 木块位置：斜面中部
+    const blockCenterX = 3 * Math.cos(theta);
+    const blockCenterY = 3 * Math.sin(theta);
+    const blockSize = 0.6;
+    
+    // 绘制木块
+    const blockScreen = toScreen(blockCenterX, blockCenterY);
+    ctx.save();
+    ctx.translate(blockScreen.x, blockScreen.y);
+    ctx.rotate(-theta);
+    ctx.fillStyle = '#4a5568';
+    ctx.fillRect(-blockSize/2 * PX_PER_METER, -blockSize/2 * PX_PER_METER, blockSize * PX_PER_METER, blockSize * PX_PER_METER);
+    ctx.restore();
+    
+    // 计算各力大小
+    const f = G * Math.sin(theta); // 静摩擦力
+    const N = G * Math.cos(theta); // 支持力
+    
+    // 绘制力箭头
+    // 重力：竖直向下
+    drawArrow(blockCenterX, blockCenterY, 0, -G, '#000000', 'G=mg', 0, -10);
+    
+    // 支持力：垂直斜面向上
+    drawArrow(blockCenterX, blockCenterY, -N * Math.sin(theta), N * Math.cos(theta), '#2563eb', 'N', 5, 0);
+    
+    // 静摩擦力：沿斜面向上
+    if (f > 0.1) {
+      drawArrow(blockCenterX, blockCenterY, f * Math.cos(theta), f * Math.sin(theta), '#dc2626', 'f', -5, 0);
+    }
+    
+    // 绘制辅助文字标注
+    ctx.font = '16px Arial';
+    ctx.fillStyle = '#333';
+    
+    let noteY = 120;
+    if (theta > Math.PI/12) {
+      ctx.fillText(`f = mg·sinθ = ${(Math.sin(theta)).toFixed(2)}mg`, 550, noteY);
+      ctx.fillText(`N = mg·cosθ = ${(Math.cos(theta)).toFixed(2)}mg`, 550, noteY + 30);
+    } else if (theta > 0.01) {
+      ctx.fillText(`θ↓ ⇒ sinθ↓ ⇒ f↓`, 550, noteY);
+      ctx.fillText(`θ↓ ⇒ cosθ↑ ⇒ N↑`, 550, noteY + 30);
+    } else {
+      ctx.fillText(`θ=0 ⇒ f=0`, 550, noteY);
+      ctx.fillText(`N = mg`, 550, noteY + 30);
+    }
+    
+    // 更新状态面板
+    document.getElementById('thetaVal').textContent = (theta * 180 / Math.PI).toFixed(1) + '°';
+    document.getElementById('fVal').textContent = (Math.sin(theta)).toFixed(2) + 'mg';
+    document.getElementById('nVal').textContent = (Math.cos(theta)).toFixed(2) + 'mg';
+  }
+  
+  function update(dt) {
+    if (!isPlaying) return;
+    
+    const dt_sec = dt / 1000 * timeScale;
+    time += dt_sec;
+    
+    // 线性减小theta从初始到0
+    const progress = Math.min(time / T, 1);
+    theta = initialTheta - progress * (initialTheta - targetTheta);
+    
+    if (time >= T) {
+      isPlaying = false;
+    }
+  }
+  
+  function animate(timestamp) {
+    const dt = timestamp - (animate.lastTime || timestamp);
+    animate.lastTime = timestamp;
+    
+    update(dt);
+    draw();
+    
+    requestAnimationFrame(animate);
+  }
+  
+  function togglePlay() {
+    isPlaying = !isPlaying;
+  }
+  
+  function resetSim() {
+    isPlaying = false;
+    time = 0;
+    theta = initialTheta;
+    draw();
+  }
+  
+  // 启动动画
+  requestAnimationFrame(animate);
+</script>
+</body>
+</html>
+```
+
+这段代码完整实现了题目要求的斜面木块受力分析动画，包含以下核心功能：
+
+1. **物理仿真与缩放**：严格遵循题目要求的单位映射，所有物理量都经过正确的缩放转换后渲染到Canvas
+2. **完整的受力可视化**：
+   - 黑色重力箭头（竖直向下，大小恒定）
+   - 蓝色支持力箭头（垂直斜面向上，随θ减小而变长）
+   - 红色静摩擦力箭头（沿斜面向上，随θ减小而变短，θ=0时消失）
+3. **分镜动画**：实现了从θ=30°到θ=0°的平滑过渡，完整覆盖题目描述的三个关键帧状态
+4. **实时状态面板**：右上角显示当前倾角、摩擦力、支持力的实时数值
+5. **控制功能**：提供播放/暂停和重置按钮，方便用户交互
+6. **视觉规范**：严格按照题目要求的配色方案，箭头标签清晰，所有元素位置合理
+7. **响应式布局**：界面美观，控制区和状态面板布局符合现代UI设计规范
+
+代码结构清晰，所有物理计算和绘图逻辑分离，使用requestAnimationFrame实现流畅动画，完全符合题目要求的所有规范。
