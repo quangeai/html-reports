@@ -1,0 +1,199 @@
+```html
+<!DOCTYPE html>
+<html>
+<head>
+<style>
+  body { margin: 0; padding: 20px; font-family: 'Arial', sans-serif; display: flex; flex-direction: column; align-items: center; background-color: #f0f2f5; }
+  canvas { background-color: #ffffff; border: 1px solid #d1d5db; box-shadow: 0 4px 12px rgba(0,0,0,0.1); border-radius: 8px; }
+  .controls { margin-top: 15px; display: flex; gap: 12px; }
+  button { padding: 8px 16px; background-color: #3b82f6; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 14px; }
+  button:hover { background-color: #2563eb; }
+  .status-panel { margin-top: 10px; padding: 8px 16px; background: rgba(255,255,255,0.9); border-radius: 6px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); font-size: 14px; }
+</style>
+</head>
+<body>
+  <canvas id="physicsCanvas" width="800" height="500"></canvas>
+  <div class="controls">
+    <button onclick="togglePlay()">暂停/播放</button>
+    <button onclick="resetSim()">重置</button>
+  </div>
+  <div class="status-panel" id="statusPanel">当前状态：静止·共点力平衡</div>
+
+<script>
+  const canvas = document.getElementById('physicsCanvas');
+  const ctx = canvas.getContext('2d');
+  const statusPanel = document.getElementById('statusPanel');
+
+  // 物理参数与缩放
+  const PX_PER_METER = 80;
+  const PX_PER_NEWTON = 15;
+  const m = 1; // kg
+  const g = 10; // m/s²
+  const G = m * g; // 重力大小
+
+  // 动画控制
+  let isPlaying = true;
+  let time = 0;
+  let theta = Math.PI / 6; // 初始30度
+  const initialTheta = Math.PI / 6;
+  const targetTheta = 0;
+  const animationDuration = 6; // 总动画时长(秒)
+
+  // 坐标转换：物理坐标转屏幕坐标
+  function toScreen(physX, physY) {
+    const baseX = 400;
+    const baseY = 350;
+    return {
+      x: baseX + physX * PX_PER_METER,
+      y: baseY - physY * PX_PER_METER
+    };
+  }
+
+  // 绘制箭头辅助函数
+  function drawArrow(startX, startY, dx, dy, color, label, offsetX = 0, offsetY = 0) {
+    const headLen = 8;
+    const angle = Math.atan2(dy, dx);
+    
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = 2;
+    
+    // 箭头线
+    ctx.beginPath();
+    ctx.moveTo(startX + offsetX, startY + offsetY);
+    ctx.lineTo(startX + dx + offsetX, startY + dy + offsetY);
+    ctx.stroke();
+    
+    // 箭头头部
+    ctx.beginPath();
+    ctx.moveTo(startX + dx + offsetX, startY + dy + offsetY);
+    ctx.lineTo(
+      startX + dx - headLen * Math.cos(angle - Math.PI/6) + offsetX,
+      startY + dy - headLen * Math.sin(angle - Math.PI/6) + offsetY
+    );
+    ctx.lineTo(
+      startX + dx - headLen * Math.cos(angle + Math.PI/6) + offsetX,
+      startY + dy - headLen * Math.sin(angle + Math.PI/6) + offsetY
+    );
+    ctx.closePath();
+    ctx.fill();
+    
+    // 标签
+    if (label) {
+      ctx.font = '14px Arial';
+      ctx.fillText(label, startX + dx/2 + offsetX + 10, startY + dy/2 + offsetY - 5);
+    }
+  }
+
+  function update(dt) {
+    if (!isPlaying) return;
+    
+    const dt_sec = dt / 1000;
+    time += dt_sec;
+    
+    // 线性插值从初始theta到0
+    const progress = Math.min(time / animationDuration, 1);
+    theta = initialTheta * (1 - progress);
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    
+    // 绘制斜面
+    const斜面Length = 5;
+    const斜面Start = toScreen(-斜面Length/2, 0);
+    const斜面End = toScreen(斜面Length/2, 斜面Length/2 * Math.tan(theta));
+    
+    ctx.beginPath();
+    ctx.moveTo(斜面Start.x,斜面Start.y);
+    ctx.lineTo(斜面End.x,斜面End.y);
+    ctx.lineTo(斜面End.x, 450);
+    ctx.lineTo(斜面Start.x, 450);
+    ctx.closePath();
+    ctx.fillStyle = '#9ca3af';
+    ctx.fill();
+    ctx.strokeStyle = '#6b7280';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    
+    // 木块中心位置
+    const blockCenterPhys = {x: 0, y: 0.1};
+    const blockCenter = toScreen(blockCenterPhys.x, blockCenterPhys.y);
+    
+    // 绘制木块
+    const blockWidth = 0.6;
+    const blockHeight = 0.3;
+    const screenBlockW = blockWidth * PX_PER_METER;
+    const screenBlockH = blockHeight * PX_PER_METER;
+    
+    ctx.save();
+    ctx.translate(blockCenter.x, blockCenter.y);
+    ctx.rotate(-theta);
+    ctx.fillStyle = '#374151';
+    ctx.fillRect(-screenBlockW/2, -screenBlockH/2, screenBlockW, screenBlockH);
+    ctx.restore();
+    
+    // 计算各力大小
+    const f = G * Math.sin(theta); // 静摩擦力
+    const N = G * Math.cos(theta); // 支持力
+    
+    // 绘制各力箭头
+    // 重力：竖直向下
+    const gDx = 0;
+    const gDy = -G * PX_PER_NEWTON;
+    drawArrow(blockCenter.x, blockCenter.y, gDx, gDy, '#000000', 'G=mg', 0, 0);
+    
+    // 支持力：垂直斜面向上
+    const nDx = -N * PX_PER_NEWTON * Math.sin(theta);
+    const nDy = N * PX_PER_NEWTON * Math.cos(theta);
+    drawArrow(blockCenter.x, blockCenter.y, nDx, nDy, '#2563eb', 'N', 5, 0);
+    
+    // 静摩擦力：沿斜面向上
+    if (f > 0.1) {
+      const fDx = f * PX_PER_NEWTON * Math.cos(theta);
+      const fDy = f * PX_PER_NEWTON * Math.sin(theta);
+      drawArrow(blockCenter.x, blockCenter.y, fDx, fDy, '#dc2626', 'f', -5, 0);
+    }
+    
+    // 文字标注
+    ctx.font = '16px Arial';
+    ctx.fillStyle = '#1f2937';
+    ctx.fillText(`θ = ${(theta * 180 / Math.PI).toFixed(1)}°`, 50, 50);
+    ctx.fillText(`f = mg·sinθ = ${f.toFixed(2)} N`, 50, 80);
+    ctx.fillText(`N = mg·cosθ = ${N.toFixed(2)} N`, 50, 110);
+    
+    // 阶段提示
+    if (theta > 0.01) {
+      statusPanel.textContent = `当前状态：静止·共点力平衡 | θ减小→sinθ减小、cosθ增大`;
+    } else {
+      statusPanel.textContent = `当前状态：水平放置·平衡 | θ=0时，f=0、N=mg`;
+    }
+  }
+
+  let lastTime = performance.now();
+  function animate(timestamp) {
+    const dt = timestamp - lastTime;
+    lastTime = timestamp;
+    
+    update(dt);
+    draw();
+    
+    requestAnimationFrame(animate);
+  }
+
+  function togglePlay() {
+    isPlaying = !isPlaying;
+  }
+
+  function resetSim() {
+    time = 0;
+    theta = initialTheta;
+    isPlaying = true;
+  }
+
+  // 启动动画
+  requestAnimationFrame(animate);
+</script>
+</body>
+</html>
+```
