@@ -1,0 +1,243 @@
+### 一、错题分析
+#### 知识点定位
+本题考查共点力平衡条件、重力的效果分解、静摩擦力动态变化，属于高一力学核心基础考点。
+#### 受力推导逻辑
+1. 静止木块受3个力：竖直向下的重力mg、垂直斜面向上的支持力N、沿斜面向上的静摩擦力f
+2. 重力分解为两个效果分力：沿斜面向下的分力mg sinθ，垂直斜面向下的分力mg cosθ
+3. 平衡条件推导：f = mg sinθ，N = mg cosθ
+4. 动态变化结论：θ减小时，sinθ减小故f减小，cosθ增大故N增大，正确选项为C
+#### 易错提示
+静摩擦力方向沿斜面向上，与重力沿斜面向下的分力平衡；木块对斜面的压力大小等于mg cosθ，不等于重力。
+
+---
+
+### 二、可视化HTML动画
+```html
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>斜面受力动态分析</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 p-5">
+    <div class="max-w-5xl mx-auto">
+        <!-- 标题区域 -->
+        <div class="text-center mb-6">
+            <h1 class="text-2xl font-bold text-blue-700">高中物理斜面受力动态分析例题</h1>
+        </div>
+
+        <!-- 原题区域 -->
+        <div class="bg-white rounded-lg shadow p-5 mb-6">
+            <h2 class="text-xl font-semibold mb-3">原题</h2>
+            <p class="mb-3">质量为 m 的木块静止在倾角为 θ 的固定粗糙斜面上，重力加速度为 g。下列说法正确的是（ ）</p>
+            <div class="ml-5 space-y-2 mb-3">
+                <p>A. 木块受到的摩擦力大小为 mg·cosθ</p>
+                <p>B. 木块对斜面的压力大小为 mg·sinθ</p>
+                <p class="text-green-600 font-semibold">C. 若斜面倾角 θ 缓慢减小，木块受到的摩擦力将减小</p>
+                <p>D. 若斜面倾角 θ 缓慢减小，木块对斜面的压力将减小</p>
+            </div>
+            <p class="font-bold">正确答案：C</p>
+        </div>
+
+        <!-- 动画区域 -->
+        <div class="bg-white rounded-lg shadow p-5 mb-6 text-center">
+            <h2 class="text-xl font-semibold mb-3">动态受力演示</h2>
+            <canvas id="canvas" width="800" height="400" class="border border-gray-300 mx-auto mb-4"></canvas>
+            <div class="flex justify-center items-center gap-5 mb-3">
+                <button id="playBtn" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">播放倾角减小动画</button>
+                <button id="resetBtn" class="bg-gray-600 text-white px-4 py-2 rounded hover:bg-gray-700">重置</button>
+                <p class="font-semibold">当前倾角θ：<span id="thetaVal">30</span>°</p>
+            </div>
+            <div class="flex justify-center gap-8 text-lg">
+                <p class="text-red-600 font-semibold">重力 G = mg = 10N</p>
+                <p class="text-green-600 font-semibold">支持力 N = mg cosθ = <span id="nVal">8.66</span>N</p>
+                <p class="text-purple-600 font-semibold">静摩擦力 f = mg sinθ = <span id="fVal">5</span>N</p>
+            </div>
+        </div>
+
+        <!-- 解析区域 -->
+        <div class="bg-white rounded-lg shadow p-5">
+            <h2 class="text-xl font-semibold mb-3">解析与知识点</h2>
+            <div class="space-y-3">
+                <p><span class="font-bold">受力分析：</span>对木块受力分析，重力沿斜面向下分力为 mg sinθ，垂直斜面分力为 mg cosθ。木块静止，由平衡条件得：静摩擦力 f = mg sinθ，支持力 N = mg cosθ。</p>
+                <p><span class="font-bold">选项判断：</span>A、B错误：摩擦力大小为 mg sinθ，木块对斜面的压力等于支持力 mg cosθ；C正确：θ缓慢减小，sinθ减小，静摩擦力f随之减小；D错误：θ缓慢减小，cosθ增大，支持力增大，木块对斜面的压力增大。</p>
+                <p><span class="font-bold">知识点：</span>共点力平衡、重力的分解、静摩擦力</p>
+                <p><span class="font-bold">难点：</span>判断静摩擦力、支持力随斜面倾角的动态变化</p>
+                <p class="text-red-600"><span class="font-bold">易错提示：</span>静摩擦力方向沿斜面向上，不是沿斜面向下；木块对斜面的压力不是木块受到的重力。</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const thetaValEl = document.getElementById('thetaVal');
+        const nValEl = document.getElementById('nVal');
+        const fValEl = document.getElementById('fVal');
+        const playBtn = document.getElementById('playBtn');
+        const resetBtn = document.getElementById('resetBtn');
+
+        // 物理常量定义
+        const G = 10; // 重力大小10N，简化计算
+        const SCALE = 5; // 力的长度缩放系数
+        let theta = 30; // 初始倾角30度
+        let isPlaying = false;
+        let animationId = null;
+
+        // 绘制箭头函数
+        function drawArrow(fromX, fromY, toX, toY, color, label) {
+            const headLen = 10;
+            const dx = toX - fromX;
+            const dy = toY - fromY;
+            const angle = Math.atan2(dy, dx);
+            
+            ctx.beginPath();
+            ctx.moveTo(fromX, fromY);
+            ctx.lineTo(toX, toY);
+            ctx.lineTo(toX - headLen * Math.cos(angle - Math.PI / 6), toY - headLen * Math.sin(angle - Math.PI / 6));
+            ctx.moveTo(toX, toY);
+            ctx.lineTo(toX - headLen * Math.cos(angle + Math.PI / 6), toY - headLen * Math.sin(angle + Math.PI / 6));
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 3;
+            ctx.stroke();
+
+            // 绘制标签
+            ctx.fillStyle = color;
+            ctx.font = 'bold 16px Arial';
+            ctx.fillText(label, toX + 10 * Math.cos(angle), toY + 10 * Math.sin(angle));
+        }
+
+        // 绘制场景
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            const rad = theta * Math.PI / 180;
+
+            // 1. 绘制斜面
+            const slopeStartX = 150;
+            const slopeStartY = 100;
+            const slopeLen = 500;
+            const slopeEndX = slopeStartX + slopeLen * Math.cos(rad);
+            const slopeEndY = slopeStartY + slopeLen * Math.sin(rad);
+
+            ctx.beginPath();
+            ctx.moveTo(slopeStartX, slopeStartY);
+            ctx.lineTo(slopeEndX, slopeEndY);
+            ctx.lineTo(slopeEndX, slopeStartY + slopeLen * Math.sin(rad) + 20);
+            ctx.lineTo(slopeStartX, slopeStartY + 20);
+            ctx.closePath();
+            ctx.fillStyle = '#d2b48c';
+            ctx.fill();
+            ctx.strokeStyle = '#8b4513';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // 2. 绘制木块
+            const blockSize = 30;
+            const blockDistOnSlope = 180; // 木块在斜面上距离起点的距离
+            const blockCenterX = slopeStartX + blockDistOnSlope * Math.cos(rad);
+            const blockCenterY = slopeStartY + blockDistOnSlope * Math.sin(rad);
+            // 计算木块四个顶点坐标（不使用rotate，避免方向错误）
+            const dx1 = -blockSize/2 * Math.cos(rad) + blockSize/2 * Math.sin(rad);
+            const dy1 = -blockSize/2 * Math.sin(rad) - blockSize/2 * Math.cos(rad);
+            const dx2 = blockSize/2 * Math.cos(rad) + blockSize/2 * Math.sin(rad);
+            const dy2 = blockSize/2 * Math.sin(rad) - blockSize/2 * Math.cos(rad);
+            const dx3 = blockSize/2 * Math.cos(rad) - blockSize/2 * Math.sin(rad);
+            const dy3 = blockSize/2 * Math.sin(rad) + blockSize/2 * Math.cos(rad);
+            const dx4 = -blockSize/2 * Math.cos(rad) - blockSize/2 * Math.sin(rad);
+            const dy4 = -blockSize/2 * Math.sin(rad) + blockSize/2 * Math.cos(rad);
+
+            ctx.beginPath();
+            ctx.moveTo(blockCenterX + dx1, blockCenterY + dy1);
+            ctx.lineTo(blockCenterX + dx2, blockCenterY + dy2);
+            ctx.lineTo(blockCenterX + dx3, blockCenterY + dy3);
+            ctx.lineTo(blockCenterX + dx4, blockCenterY + dy4);
+            ctx.closePath();
+            ctx.fillStyle = '#87ceeb';
+            ctx.fill();
+            ctx.strokeStyle = '#0000cd';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // 3. 计算力的大小
+            const f = G * Math.sin(rad);
+            const n = G * Math.cos(rad);
+
+            // 4. 绘制重力（竖直向下）
+            drawArrow(blockCenterX, blockCenterY, blockCenterX, blockCenterY + G * SCALE, '#ff0000', 'G');
+
+            // 5. 绘制支持力（垂直斜面向上）
+            const nEndX = blockCenterX + n * SCALE * (-Math.sin(rad));
+            const nEndY = blockCenterY + n * SCALE * (Math.cos(rad));
+            drawArrow(blockCenterX, blockCenterY, nEndX, nEndY, '#008000', 'N');
+
+            // 6. 绘制静摩擦力（沿斜面向上）
+            const fEndX = blockCenterX + f * SCALE * (-Math.cos(rad));
+            const fEndY = blockCenterY + f * SCALE * (-Math.sin(rad));
+            drawArrow(blockCenterX, blockCenterY, fEndX, fEndY, '#800080', 'f');
+            // 检查摩擦力方向是否正确
+
+            // 7. 绘制平衡平行四边形辅助线
+            ctx.beginPath();
+            ctx.moveTo(nEndX, nEndY);
+            ctx.lineTo(nEndX + f * SCALE * (-Math.cos(rad)), nEndY + f * SCALE * (-Math.sin(rad)));
+            ctx.lineTo(fEndX, fEndY);
+            ctx.strokeStyle = '#999';
+            ctx.lineWidth = 1;
+            ctx.setLineDash([5,5]);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // 更新数值显示
+            thetaValEl.textContent = theta.toFixed(1);
+            nValEl.textContent = n.toFixed(2);
+            fValEl.textContent = f.toFixed(2);
+        }
+
+        // 动画逻辑
+        function animate() {
+            if (theta <= 10) {
+                isPlaying = false;
+                playBtn.textContent = '播放倾角减小动画';
+                cancelAnimationFrame(animationId);
+                return;
+            }
+            theta -= 0.2;
+            draw();
+            animationId = requestAnimationFrame(animate);
+        }
+
+        // 事件监听
+        playBtn.addEventListener('click', () => {
+            if (isPlaying) {
+                cancelAnimationFrame(animationId);
+                playBtn.textContent = '播放倾角减小动画';
+            } else {
+                animate();
+                playBtn.textContent = '暂停';
+            }
+            isPlaying = !isPlaying;
+        });
+
+        resetBtn.addEventListener('click', () => {
+            cancelAnimationFrame(animationId);
+            theta = 30;
+            isPlaying = false;
+            playBtn.textContent = '播放倾角减小动画';
+            draw();
+        });
+
+        // 初始绘制
+        draw();
+    </script>
+</body>
+</html>
+```
+
+---
+
+### 三、动画使用说明
+1. 点击「播放倾角减小动画」按钮，可观察斜面倾角从30°缓慢降低到10°的过程中，木块始终保持静止，支持力N和静摩擦力f的大小随倾角实时变化
+2. 辅助虚线平行四边形直观展示支持力和静摩擦力的合力与重力大小相等、方向相反，满足共点力平衡条件
+3. 点击「重置」按钮可回到初始30°倾角状态
